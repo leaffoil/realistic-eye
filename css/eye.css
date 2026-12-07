@@ -1,0 +1,780 @@
+/* ==========================================================================
+   Realistic Eye
+   A single eye built from layering CSS gradients, shadows and textures.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+  --background: #080808;
+  --skin-shadow: #120c0a;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+html {
+  background: var(--background);
+}
+
+body {
+  display: grid;
+  min-height: 100svh;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 46% 38% at 50% 44%, rgba(74, 48, 39, 0.16), transparent 72%),
+    radial-gradient(ellipse 120% 90% at 50% 50%, #0a0909 0%, var(--background) 58%, #050505 100%);
+  font-family: system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.scene {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100svh;
+  padding: 2vmin;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   Stage
+   Everything below is positioned in a 10:7 box. SVG overlays share the same
+   viewBox so curves line up with the CSS eyelid clip at every size.
+   -------------------------------------------------------------------------- */
+
+.eye {
+  --look-x: 0;
+  --look-y: 0;
+
+  position: relative;
+  width: min(118vmin, 96vw, 1500px);
+  aspect-ratio: 10 / 7;
+  isolation: isolate;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.skin {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    /* upper lid margin catching the light */
+    radial-gradient(ellipse 33% 10% at 50% 30.5%, rgba(222, 174, 155, 0.36), transparent 100%),
+    /* crease and socket hollow */
+    radial-gradient(ellipse 34% 6% at 50% 25.5%, rgba(13, 7, 5, 0.42), transparent 100%),
+    radial-gradient(ellipse 24% 8% at 50% 17%, rgba(109, 76, 64, 0.18), transparent 100%),
+    /* brow bone */
+    radial-gradient(ellipse 38% 9% at 47% 10%, rgba(167, 126, 110, 0.2), transparent 100%),
+    radial-gradient(ellipse 30% 7% at 50% 31.5%, rgba(236, 190, 168, 0.16), transparent 100%),
+    /* lower lid ridge and tear trough */
+    radial-gradient(ellipse 32% 7% at 50% 76%, rgba(226, 177, 160, 0.38), transparent 100%),
+    radial-gradient(ellipse 34% 5% at 50% 85%, rgba(8, 5, 4, 0.3), transparent 100%),
+    radial-gradient(ellipse 20% 7% at 50% 94%, rgba(148, 103, 90, 0.1), transparent 100%),
+    /* directional light */
+    radial-gradient(ellipse 42% 58% at 38% 38%, rgba(255, 224, 204, 0.07), transparent 100%),
+    radial-gradient(ellipse 66% 54% at 50% 49%, #5f453c 0%, #523a32 30%, #3f2a23 54%, #291a16 74%, #130e0c 90%, #080808 100%);
+  -webkit-mask-image: radial-gradient(
+    ellipse 62% 56% at 50% 48%,
+    #000 0 30%,
+    rgba(0, 0, 0, 0.9) 46%,
+    rgba(0, 0, 0, 0.45) 62%,
+    transparent 80%
+  );
+  mask-image: radial-gradient(
+    ellipse 62% 56% at 50% 48%,
+    #000 0 30%,
+    rgba(0, 0, 0, 0.9) 46%,
+    rgba(0, 0, 0, 0.45) 62%,
+    transparent 80%
+  );
+}
+
+/* Low-frequency skin mottling, then fine grain. */
+.skin::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='4' seed='6' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  background-size: 320px 320px;
+  opacity: 0.24;
+  mix-blend-mode: soft-light;
+}
+
+/* Fine skin grain and a few soft pores. */
+.skin::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 150px 150px;
+  opacity: 0.19;
+  mix-blend-mode: overlay;
+}
+
+/* --------------------------------------------------------------------------
+   The opening
+   The almond clip and the lid lines below all trace the same two curves.
+   -------------------------------------------------------------------------- */
+
+.eye-opening {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  clip-path: url(#eye-aperture);
+}
+
+.globe::before {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  content: "";
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.032' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+  opacity: 0.14;
+  mix-blend-mode: soft-light;
+}
+
+.globe::after {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  content: "";
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 140px 140px;
+  opacity: 0.2;
+  mix-blend-mode: overlay;
+}
+
+.globe {
+  position: absolute;
+  top: 50.7%;
+  left: 50%;
+  width: 86%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 46% 38%, #c9c3b9 0%, #bfb7aa 26%, #b1a496 48%, #9f8f7c 67%, #857260 82%, #685546 93%, #4e3b30 100%);
+}
+
+/* Sclera shading: warmth in the canthi, cool shadow under the lids. */
+.sclera-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 19% 25% at 2% 51%, rgba(150, 84, 71, 0.68), transparent 78%),
+    radial-gradient(ellipse 14% 21% at 98% 50%, rgba(120, 66, 55, 0.5), transparent 78%),
+    radial-gradient(ellipse 60% 15% at 50% 36%, rgba(49, 35, 28, 0.58), transparent 92%),
+    radial-gradient(ellipse 62% 15% at 52% 67%, rgba(62, 42, 32, 0.54), transparent 92%),
+    radial-gradient(ellipse 68% 20% at 52% 65%, rgba(45, 30, 23, 0.38), transparent 90%),
+    radial-gradient(ellipse 18% 16% at 17% 62%, rgba(167, 130, 96, 0.14), transparent 82%),
+    radial-gradient(ellipse 15% 20% at 84% 43%, rgba(130, 120, 108, 0.16), transparent 82%),
+    radial-gradient(ellipse 12% 16% at 67% 65%, rgba(171, 132, 96, 0.1), transparent 84%),
+    radial-gradient(ellipse 24% 16% at 22% 47%, rgba(255, 252, 242, 0.1), transparent 84%),
+    radial-gradient(ellipse 26% 32% at 79% 58%, rgba(255, 248, 236, 0.035), transparent 88%),
+    radial-gradient(ellipse 52% 30% at 50% 29%, rgba(96, 114, 126, 0.24), transparent 94%),
+    radial-gradient(ellipse 58% 26% at 50% 39%, rgba(44, 35, 30, 0.42), transparent 94%),
+    linear-gradient(to bottom, rgba(38, 29, 25, 0.26), transparent 34%),
+    linear-gradient(to bottom, rgba(96, 110, 118, 0.1), transparent 26%, transparent 68%, rgba(187, 134, 115, 0.12)),
+    radial-gradient(circle at 50% 50%, transparent 0 54%, rgba(54, 38, 29, 0.16) 70%, rgba(28, 17, 12, 0.44) 91%, rgba(16, 10, 8, 0.62) 100%);
+}
+
+/* Sparse, faint scleral veins. */
+.veins {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 860 860'%3E%3Cg fill='none' stroke='%238d4a41' stroke-linecap='round'%3E%3Cpath d='M 26 452 C 76 448 112 422 154 428 C 196 434 224 406 258 412 C 270 414 280 418 288 422' stroke-width='1.35' opacity='0.62'/%3E%3Cpath d='M 36 488 C 86 482 120 502 162 486 C 200 472 232 480 286 462' stroke-width='1.05' opacity='0.5'/%3E%3Cpath d='M 48 408 C 92 396 124 374 166 380 C 198 384 224 362 262 356' stroke-width='1.0' opacity='0.44'/%3E%3Cpath d='M 60 532 C 104 528 140 540 178 522 C 216 504 246 512 280 498' stroke-width='0.85' opacity='0.38'/%3E%3Cpath d='M 96 438 C 108 424 118 414 132 404' stroke-width='0.7' opacity='0.4'/%3E%3Cpath d='M 134 430 C 148 414 158 404 174 392' stroke-width='0.65' opacity='0.36'/%3E%3Cpath d='M 176 420 C 188 402 200 394 216 384' stroke-width='0.6' opacity='0.34'/%3E%3Cpath d='M 120 486 C 136 498 150 504 170 508' stroke-width='0.6' opacity='0.32'/%3E%3Cpath d='M 202 470 C 216 482 236 490 254 492' stroke-width='0.55' opacity='0.3'/%3E%3Cpath d='M 266 392 C 270 400 276 406 284 410' stroke-width='0.5' opacity='0.28'/%3E%3Cpath d='M 268 450 C 274 452 280 458 284 464' stroke-width='0.5' opacity='0.26'/%3E%3Cpath d='M 834 448 C 784 444 748 418 706 424 C 664 430 636 402 602 408 C 590 410 580 414 572 418' stroke-width='1.3' opacity='0.6'/%3E%3Cpath d='M 824 484 C 774 478 740 498 698 482 C 660 468 628 476 574 458' stroke-width='1.0' opacity='0.46'/%3E%3Cpath d='M 812 404 C 768 392 736 370 694 376 C 662 380 636 358 598 352' stroke-width='0.95' opacity='0.4'/%3E%3Cpath d='M 800 528 C 756 524 720 536 682 518 C 644 500 614 508 580 494' stroke-width='0.8' opacity='0.36'/%3E%3Cpath d='M 764 434 C 752 420 742 410 728 400' stroke-width='0.65' opacity='0.36'/%3E%3Cpath d='M 726 426 C 712 410 702 400 686 388' stroke-width='0.6' opacity='0.34'/%3E%3Cpath d='M 684 416 C 672 398 660 390 644 380' stroke-width='0.55' opacity='0.3'/%3E%3Cpath d='M 740 482 C 724 494 710 500 690 504' stroke-width='0.55' opacity='0.3'/%3E%3Cpath d='M 658 466 C 644 478 624 486 606 488' stroke-width='0.5' opacity='0.28'/%3E%3Cpath d='M 594 388 C 590 396 584 402 576 406' stroke-width='0.48' opacity='0.26'/%3E%3Cpath d='M 592 446 C 586 448 580 454 576 460' stroke-width='0.45' opacity='0.24'/%3E%3Cpath d='M 286 432 C 296 436 304 442 310 452' stroke-width='0.45' opacity='0.32'/%3E%3Cpath d='M 574 442 C 566 446 560 452 556 460' stroke-width='0.45' opacity='0.3'/%3E%3Cpath d='M 281 474 C 290 480 296 488 300 496' stroke-width='0.4' opacity='0.28'/%3E%3Cpath d='M 580 398 C 572 404 566 410 562 418' stroke-width='0.4' opacity='0.26'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  opacity: 0.4;
+  mix-blend-mode: multiply;
+  filter: blur(0.6px);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 16%, rgba(0, 0, 0, 0.25) 23%, #000 34%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0 16%, rgba(0, 0, 0, 0.25) 23%, #000 34%);
+}
+
+/* --------------------------------------------------------------------------
+   Iris
+   The only moving part. --look-x / --look-y are percentages of the iris size.
+   -------------------------------------------------------------------------- */
+
+.iris {
+  position: absolute;
+  top: 48.8%;
+  left: 50%;
+  z-index: 4;
+  width: 35%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) translate(calc(var(--look-x) * 1%), calc(var(--look-y) * 1%));
+  will-change: transform;
+  box-shadow: 0 0 1.6% 0.5% rgba(41, 26, 16, 0.34);
+}
+
+.iris-base {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse 44% 44% at 50% 50%,
+      transparent 0 28%,
+      rgba(232, 184, 116, 0.1) 31%,
+      rgba(196, 142, 74, 0.06) 35%,
+      transparent 39%
+    ),
+    radial-gradient(
+      circle closest-side at 50% 50%,
+      #c99a5c 0%,
+      #b98449 12%,
+      #a86f3a 23%,
+      #925d32 34%,
+      #7a4a29 45%,
+      #653b23 56%,
+      #4e2f1d 68%,
+      #382117 80%,
+      #23150e 89%,
+      #100a06 96%,
+      #070403 100%
+    );
+}
+
+/* Directional light across the iris. */
+.iris-base::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 30% 42% at 68% 41%, rgba(126, 108, 72, 0.24), transparent 70%),
+    radial-gradient(ellipse 36% 30% at 31% 63%, rgba(58, 36, 16, 0.4), transparent 72%),
+    radial-gradient(ellipse 22% 28% at 58% 73%, rgba(150, 108, 52, 0.28), transparent 72%),
+    radial-gradient(ellipse 20% 34% at 43% 33%, rgba(196, 140, 62, 0.18), transparent 70%),
+    radial-gradient(ellipse 16% 22% at 62% 40%, rgba(118, 66, 32, 0.22), transparent 72%);
+  mix-blend-mode: soft-light;
+}
+
+.iris-base::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 70% 64% at 33% 27%, rgba(255, 236, 195, 0.18), transparent 62%),
+    radial-gradient(ellipse 66% 62% at 71% 78%, rgba(10, 6, 3, 0.34), transparent 66%);
+}
+
+.iris-fibers {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--iris-fibers-light);
+  opacity: 0.52;
+  filter: url(#iris-warp) blur(0.55px);
+  -webkit-mask-image: radial-gradient(
+    circle closest-side at 50% 50%,
+    transparent 0 16%,
+    rgba(0, 0, 0, 0.45) 21%,
+    #000 30%,
+    #000 87%,
+    rgba(0, 0, 0, 0.2) 96%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    circle closest-side at 50% 50%,
+    transparent 0 16%,
+    rgba(0, 0, 0, 0.45) 21%,
+    #000 30%,
+    #000 87%,
+    rgba(0, 0, 0, 0.2) 96%,
+    transparent 100%
+  );
+}
+
+.iris-fibers--fine {
+  background: repeating-conic-gradient(
+    from 0.7deg at 50% 50%,
+    rgba(240, 232, 203, 0) 0deg 0.45deg,
+    rgba(240, 232, 203, 0.075) 0.45deg 0.7deg,
+    rgba(240, 232, 203, 0) 0.7deg 1.5deg,
+    rgba(12, 28, 31, 0.08) 1.5deg 1.9deg,
+    rgba(12, 28, 31, 0) 1.9deg 2.75deg
+  );
+  opacity: 0.32;
+  filter: blur(0.6px);
+}
+
+.iris-fibers--dark {
+  background: var(--iris-fibers-dark);
+  opacity: 0.5;
+  filter: url(#iris-warp) blur(0.7px);
+  -webkit-mask-image: radial-gradient(
+    circle closest-side at 50% 50%,
+    transparent 0 17%,
+    rgba(0, 0, 0, 0.5) 23%,
+    #000 35%,
+    #000 90%,
+    rgba(0, 0, 0, 0.25) 98%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    circle closest-side at 50% 50%,
+    transparent 0 17%,
+    rgba(0, 0, 0, 0.5) 23%,
+    #000 35%,
+    #000 90%,
+    rgba(0, 0, 0, 0.25) 98%,
+    transparent 100%
+  );
+}
+
+.iris-stroma {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle at 51% 49%,
+    transparent 0 3.1%,
+    rgba(255, 238, 205, 0.055) 3.5%,
+    transparent 3.9% 6.2%,
+    rgba(22, 14, 8, 0.07) 6.6%,
+    transparent 7% 9.3%,
+    rgba(255, 238, 205, 0.04) 9.7%,
+    transparent 10.1% 13.2%
+  );
+  filter: blur(1.6px);
+  opacity: 0.9;
+}
+
+/* Crypts, pigment flecks and the uneven collarette. */
+.iris-crypts {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 7% 16% at 40% 28%, rgba(24, 16, 9, 0.5), transparent 68%),
+    radial-gradient(ellipse 5% 13% at 61% 70%, rgba(21, 14, 8, 0.44), transparent 68%),
+    radial-gradient(ellipse 9% 8% at 70% 39%, rgba(35, 25, 15, 0.38), transparent 72%),
+    radial-gradient(ellipse 6% 10% at 31% 63%, rgba(29, 20, 12, 0.34), transparent 72%),
+    radial-gradient(ellipse 3% 5% at 54% 24%, rgba(30, 21, 13, 0.38), transparent 70%),
+    radial-gradient(ellipse 2.2% 2.2% at 36% 43%, rgba(240, 209, 137, 0.9), transparent 100%),
+    radial-gradient(ellipse 1.8% 1.8% at 64% 57%, rgba(229, 195, 120, 0.7), transparent 100%),
+    radial-gradient(ellipse 1.4% 1.4% at 46% 69%, rgba(219, 185, 110, 0.55), transparent 100%),
+    radial-gradient(ellipse 10% 13% at 60% 29%, rgba(196, 148, 84, 0.2), transparent 74%),
+    radial-gradient(ellipse 7% 11% at 27% 36%, rgba(88, 88, 70, 0.28), transparent 76%),
+    radial-gradient(ellipse 1.3% 1.3% at 57% 33%, rgba(214, 188, 128, 0.4), transparent 100%);
+  filter: blur(0.55px);
+  opacity: 0.92;
+}
+
+.iris-collarette {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse 42% 38% at 48% 52%,
+      transparent 0 53%,
+      rgba(196, 148, 82, 0.22) 57%,
+      rgba(150, 100, 48, 0.14) 60%,
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 38% 43% at 53% 47%,
+      transparent 0 52%,
+      rgba(170, 120, 62, 0.16) 55%,
+      transparent 61%
+    );
+  filter: blur(1.4px);
+}
+
+.iris-limbus {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side at 50% 50%,
+    transparent 0 86%,
+    rgba(27, 20, 12, 0.12) 90%,
+    rgba(14, 11, 7, 0.55) 94%,
+    rgba(6, 6, 4, 0.88) 98%,
+    #060604 100%
+  );
+  box-shadow:
+    inset 0 0 4px 1.5px rgba(7, 6, 4, 0.35),
+    inset 0 0 13px 4px rgba(5, 4, 3, 0.18);
+}
+
+.pupil-ruff {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 38%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    transparent 0 68%,
+    rgba(31, 21, 11, 0.5) 78%,
+    rgba(17, 12, 6, 0.28) 90%,
+    transparent 100%
+  );
+  filter: blur(1.6px);
+  opacity: 0.75;
+}
+
+.pupil {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 33%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 48%,
+    #000 0 63%,
+    #010202 78%,
+    rgba(3, 6, 7, 0.82) 90%,
+    rgba(4, 8, 9, 0) 100%
+  );
+  filter: blur(0.5px);
+  box-shadow:
+    0 0 0 1px rgba(4, 9, 10, 0.4),
+    inset 0 0 7px 2px rgba(160, 145, 110, 0.06);
+}
+
+/* --------------------------------------------------------------------------
+   Cornea
+   Reflections stay fixed to the eye, not to the moving iris.
+   -------------------------------------------------------------------------- */
+
+.cornea {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  /* Iris is 35% of the globe, so scale its travel into globe units. The
+     corneal reflex belongs to the globe and rotates with the iris. */
+  transform: translate(calc(var(--look-x) * 0.35%), calc(var(--look-y) * 0.35%));
+}
+
+.cornea-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 30% 28% at 34% 31%, rgba(255, 255, 255, 0.18), transparent 100%),
+    radial-gradient(ellipse 40% 36% at 84% 78%, rgba(255, 246, 229, 0.06), transparent 100%);
+  mix-blend-mode: screen;
+}
+
+.catchlight {
+  position: absolute;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 42% 38%, rgba(255, 254, 248, 0.88) 0 42%, rgba(255, 251, 240, 0.7) 62%, rgba(255, 248, 232, 0.2) 85%, transparent 100%);
+  filter: blur(0.7px);
+  mix-blend-mode: screen;
+}
+
+.catchlight--main {
+  top: 40.4%;
+  left: 46.1%;
+  width: 2.4%;
+  aspect-ratio: 0.62;
+  transform: rotate(-20deg);
+  border-radius: 42% 58% 48% 52% / 34% 42% 58% 66%;
+  box-shadow:
+    0 0 1.7% 0.5% rgba(255, 253, 244, 0.12),
+    0 0 4% 1% rgba(255, 246, 228, 0.04);
+}
+
+.catchlight--small {
+  top: 43.4%;
+  left: 49.2%;
+  width: 1.4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(0.25px);
+}
+
+.cornea-cloud {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 42% 20% at 51% 75%, rgba(213, 227, 227, 0.055), transparent 100%),
+    radial-gradient(ellipse 20% 36% at 28% 52%, rgba(255, 248, 237, 0.05), transparent 100%);
+  filter: blur(3px);
+}
+
+/* --------------------------------------------------------------------------
+   Fixed shading inside the opening
+   -------------------------------------------------------------------------- */
+
+.aperture-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 9% 17% at 5% 53%, rgba(66, 28, 22, 0.55), transparent 75%),
+    radial-gradient(ellipse 8% 15% at 95% 53%, rgba(55, 23, 18, 0.48), transparent 75%),
+    radial-gradient(ellipse 3.6% 7% at 93.6% 52%, rgba(106, 72, 60, 0.45), transparent 72%),
+    radial-gradient(ellipse 3% 6% at 7.4% 52%, rgba(139, 92, 80, 0.35), transparent 72%),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.14), transparent 20%, transparent 82%, rgba(0, 0, 0, 0.1));
+}
+
+.opening-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.inner-lid-shadow {
+  fill: none;
+  stroke: rgba(22, 11, 8, 0.88);
+  stroke-width: 64;
+  stroke-linecap: round;
+}
+
+.inner-lid-veil {
+  fill: none;
+  stroke: rgba(26, 16, 12, 0.38);
+  stroke-width: 106;
+  stroke-linecap: round;
+}
+
+.lower-meniscus {
+  fill: none;
+  stroke: rgba(255, 233, 219, 0.24);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.lower-lid-shadow {
+  fill: none;
+  stroke: rgba(24, 12, 9, 0.5);
+  stroke-width: 34;
+  stroke-linecap: round;
+}
+
+.lower-lid-veil {
+  fill: none;
+  stroke: rgba(35, 19, 14, 0.32);
+  stroke-width: 96;
+  stroke-linecap: round;
+}
+
+.caruncle {
+  position: absolute;
+  top: 50.2%;
+  left: 7.75%;
+  z-index: 9;
+  width: 2.3%;
+  height: 3.4%;
+  transform: rotate(8deg);
+  border-radius: 50% 46% 52% 48%;
+  background: radial-gradient(ellipse at 58% 42%, #c08a79 0%, #a46455 38%, #7c463c 68%, rgba(78, 38, 32, 0.2) 100%);
+  filter: blur(1.4px);
+  opacity: 0.6;
+}
+
+.caruncle::after {
+  position: absolute;
+  top: 24%;
+  left: 30%;
+  width: 26%;
+  height: 22%;
+  content: "";
+  border-radius: 50%;
+  background: rgba(255, 235, 220, 0.55);
+  filter: blur(0.8px);
+}
+
+/* --------------------------------------------------------------------------
+   Eyelids
+   The clip does the heavy lifting; the SVG strokes give the lid thickness,
+   lash line, crease and lower-lid light.
+   -------------------------------------------------------------------------- */
+
+.lid-detail {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.upper-lid-haze {
+  fill: none;
+  stroke: rgba(24, 13, 10, 0.24);
+  stroke-width: 30;
+  stroke-linecap: round;
+}
+
+.upper-lid-crease-soft {
+  fill: none;
+  stroke: rgba(30, 16, 12, 0.2);
+  stroke-width: 40;
+  stroke-linecap: round;
+}
+
+.upper-lid-crease {
+  fill: none;
+  stroke: rgba(38, 20, 15, 0.3);
+  stroke-width: 24;
+  stroke-linecap: round;
+}
+
+.upper-lid-margin {
+  fill: none;
+  stroke: rgba(221, 172, 151, 0.3);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.upper-lash-line {
+  fill: none;
+  stroke: #140d0a;
+  stroke-width: 9;
+  stroke-linecap: round;
+  opacity: 0.92;
+}
+
+.upper-lash-line-heavy {
+  fill: none;
+  stroke: rgba(21, 12, 8, 0.4);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.upper-lash-shadow {
+  fill: none;
+  stroke: rgba(19, 10, 7, 0.32);
+  stroke-width: 11;
+  stroke-linecap: round;
+}
+
+.lashes {
+  fill: #120c09;
+  stroke: none;
+  opacity: 1;
+}
+
+.lower-lashes {
+  fill: #1d130d;
+  stroke: none;
+  opacity: 0.9;
+}
+
+.lashes {
+  opacity: 1;
+}
+
+.lower-lid-light {
+  fill: none;
+  stroke: rgba(255, 230, 216, 0.09);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.lower-lid-margin {
+  fill: none;
+  stroke: rgba(166, 108, 92, 0.24);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.lower-lash-line {
+  fill: none;
+  stroke: rgba(51, 27, 19, 0.5);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.lower-lid-fold {
+  fill: none;
+  stroke: rgba(34, 18, 13, 0.28);
+  stroke-width: 20;
+  stroke-linecap: round;
+}
+
+.outer-corner-line {
+  fill: none;
+  stroke: rgba(30, 15, 11, 0.28);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.lower-skin-line {
+  fill: none;
+  stroke: rgba(31, 16, 12, 0.22);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+
+/* --------------------------------------------------------------------------
+   Reduced motion
+   The script leaves the eye centred; this also neutralises any future motion.
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .iris {
+    transform: translate(-50%, -50%);
+    will-change: auto;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Generated iris fiber data
+   Procedurally generated once (fixed seed) rather than hand-authored: two
+   conic-gradient fields of irregular, unevenly spaced fibres. Keeping them as
+   gradients avoids shipping a texture image.
+   -------------------------------------------------------------------------- */
+
+.iris {
+  --iris-fibers-light: conic-gradient(from 0deg at 50% 50%, rgba(244,229,186,0) 1.29deg 1.29deg, rgba(244,229,186,0.120) 1.29deg 2.08deg, rgba(244,229,186,0) 2.53deg 2.53deg, rgba(244,229,186,0.103) 2.53deg 2.99deg, rgba(244,229,186,0) 4.60deg 4.60deg, rgba(244,229,186,0.167) 4.60deg 5.35deg, rgba(244,229,186,0) 10.11deg 10.11deg, rgba(244,229,186,0.314) 10.11deg 10.49deg, rgba(244,229,186,0) 13.88deg 13.88deg, rgba(244,229,186,0.332) 13.88deg 14.41deg, rgba(244,229,186,0) 18.38deg 18.38deg, rgba(244,229,186,0.215) 18.38deg 18.94deg, rgba(244,229,186,0) 19.89deg 19.89deg, rgba(244,229,186,0.167) 19.89deg 20.44deg, rgba(244,229,186,0) 21.52deg 21.52deg, rgba(244,229,186,0.265) 21.52deg 21.85deg, rgba(244,229,186,0) 23.93deg 23.93deg, rgba(244,229,186,0.217) 23.93deg 24.13deg, rgba(244,229,186,0) 26.38deg 26.38deg, rgba(244,229,186,0.253) 26.38deg 26.67deg, rgba(244,229,186,0) 30.67deg 30.67deg, rgba(244,229,186,0.178) 30.67deg 31.20deg, rgba(244,229,186,0) 36.09deg 36.09deg, rgba(244,229,186,0.217) 36.09deg 36.79deg, rgba(244,229,186,0) 40.10deg 40.10deg, rgba(244,229,186,0.264) 40.10deg 40.87deg, rgba(244,229,186,0) 44.54deg 44.54deg, rgba(244,229,186,0.221) 44.54deg 45.20deg, rgba(244,229,186,0) 46.23deg 46.23deg, rgba(244,229,186,0.074) 46.23deg 46.76deg, rgba(244,229,186,0) 48.42deg 48.42deg, rgba(244,229,186,0.080) 48.42deg 49.15deg, rgba(244,229,186,0) 49.66deg 49.66deg, rgba(244,229,186,0.127) 49.66deg 50.12deg, rgba(244,229,186,0) 50.89deg 50.89deg, rgba(244,229,186,0.124) 50.89deg 51.06deg, rgba(244,229,186,0) 54.94deg 54.94deg, rgba(244,229,186,0.088) 54.94deg 55.36deg, rgba(244,229,186,0) 58.02deg 58.02deg, rgba(244,229,186,0.281) 58.02deg 58.34deg, rgba(244,229,186,0) 60.50deg 60.50deg, rgba(244,229,186,0.201) 60.50deg 60.80deg, rgba(244,229,186,0) 62.38deg 62.38deg, rgba(244,229,186,0.188) 62.38deg 62.86deg, rgba(244,229,186,0) 66.61deg 66.61deg, rgba(244,229,186,0.222) 66.61deg 66.82deg, rgba(244,229,186,0) 70.64deg 70.64deg, rgba(244,229,186,0.081) 70.64deg 71.43deg, rgba(244,229,186,0) 71.99deg 71.99deg, rgba(244,229,186,0.213) 71.99deg 72.77deg, rgba(244,229,186,0) 76.30deg 76.30deg, rgba(244,229,186,0.262) 76.30deg 77.14deg, rgba(244,229,186,0) 80.43deg 80.43deg, rgba(244,229,186,0.189) 80.43deg 81.11deg, rgba(244,229,186,0) 85.84deg 85.84deg, rgba(244,229,186,0.248) 85.84deg 86.53deg, rgba(244,229,186,0) 89.48deg 89.48deg, rgba(244,229,186,0.261) 89.48deg 89.90deg, rgba(244,229,186,0) 93.70deg 93.70deg, rgba(244,229,186,0.315) 93.70deg 93.90deg, rgba(244,229,186,0) 96.27deg 96.27deg, rgba(244,229,186,0.184) 96.27deg 96.97deg, rgba(244,229,186,0) 99.60deg 99.60deg, rgba(244,229,186,0.278) 99.60deg 100.40deg, rgba(244,229,186,0) 102.21deg 102.21deg, rgba(244,229,186,0.214) 102.21deg 102.94deg, rgba(244,229,186,0) 106.26deg 106.26deg, rgba(244,229,186,0.110) 106.26deg 107.05deg, rgba(244,229,186,0) 110.59deg 110.59deg, rgba(244,229,186,0.284) 110.59deg 111.38deg, rgba(244,229,186,0) 114.16deg 114.16deg, rgba(244,229,186,0.256) 114.16deg 114.80deg, rgba(244,229,186,0) 116.10deg 116.10deg, rgba(244,229,186,0.211) 116.10deg 116.79deg, rgba(244,229,186,0) 120.58deg 120.58deg, rgba(244,229,186,0.244) 120.58deg 121.06deg, rgba(244,229,186,0) 125.18deg 125.18deg, rgba(244,229,186,0.130) 125.18deg 125.48deg, rgba(244,229,186,0) 126.29deg 126.29deg, rgba(244,229,186,0.256) 126.29deg 126.88deg, rgba(244,229,186,0) 129.96deg 129.96deg, rgba(244,229,186,0.332) 129.96deg 130.19deg, rgba(244,229,186,0) 136.34deg 136.34deg, rgba(244,229,186,0.188) 136.34deg 136.78deg, rgba(244,229,186,0) 139.50deg 139.50deg, rgba(244,229,186,0.232) 139.50deg 139.80deg, rgba(244,229,186,0) 143.26deg 143.26deg, rgba(244,229,186,0.293) 143.26deg 143.84deg, rgba(244,229,186,0) 146.50deg 146.50deg, rgba(244,229,186,0.280) 146.50deg 146.84deg, rgba(244,229,186,0) 148.84deg 148.84deg, rgba(244,229,186,0.146) 148.84deg 149.24deg, rgba(244,229,186,0) 150.07deg 150.07deg, rgba(244,229,186,0.287) 150.07deg 150.89deg, rgba(244,229,186,0) 153.34deg 153.34deg, rgba(244,229,186,0.270) 153.34deg 154.16deg, rgba(244,229,186,0) 155.24deg 155.24deg, rgba(244,229,186,0.143) 155.24deg 155.49deg, rgba(244,229,186,0) 158.19deg 158.19deg, rgba(244,229,186,0.184) 158.19deg 158.91deg, rgba(244,229,186,0) 165.26deg 165.26deg, rgba(244,229,186,0.218) 165.26deg 165.42deg, rgba(244,229,186,0) 166.99deg 166.99deg, rgba(244,229,186,0.200) 166.99deg 167.42deg, rgba(244,229,186,0) 168.67deg 168.67deg, rgba(244,229,186,0.073) 168.67deg 169.02deg, rgba(244,229,186,0) 172.70deg 172.70deg, rgba(244,229,186,0.182) 172.70deg 173.04deg, rgba(244,229,186,0) 174.07deg 174.07deg, rgba(244,229,186,0.120) 174.07deg 174.64deg, rgba(244,229,186,0) 180.82deg 180.82deg, rgba(244,229,186,0.154) 180.82deg 181.10deg, rgba(244,229,186,0) 184.72deg 184.72deg, rgba(244,229,186,0.232) 184.72deg 185.47deg, rgba(244,229,186,0) 187.12deg 187.12deg, rgba(244,229,186,0.322) 187.12deg 187.46deg, rgba(244,229,186,0) 191.07deg 191.07deg, rgba(244,229,186,0.211) 191.07deg 191.66deg, rgba(244,229,186,0) 195.60deg 195.60deg, rgba(244,229,186,0.212) 195.60deg 195.88deg, rgba(244,229,186,0) 199.71deg 199.71deg, rgba(244,229,186,0.202) 199.71deg 200.39deg, rgba(244,229,186,0) 201.17deg 201.17deg, rgba(244,229,186,0.226) 201.17deg 201.64deg, rgba(244,229,186,0) 205.07deg 205.07deg, rgba(244,229,186,0.238) 205.07deg 205.76deg, rgba(244,229,186,0) 207.20deg 207.20deg, rgba(244,229,186,0.137) 207.20deg 207.94deg, rgba(244,229,186,0) 211.75deg 211.75deg, rgba(244,229,186,0.287) 211.75deg 212.37deg, rgba(244,229,186,0) 214.32deg 214.32deg, rgba(244,229,186,0.264) 214.32deg 214.93deg, rgba(244,229,186,0) 216.20deg 216.20deg, rgba(244,229,186,0.237) 216.20deg 216.69deg, rgba(244,229,186,0) 219.33deg 219.33deg, rgba(244,229,186,0.144) 219.33deg 219.73deg, rgba(244,229,186,0) 221.47deg 221.47deg, rgba(244,229,186,0.109) 221.47deg 221.71deg, rgba(244,229,186,0) 225.07deg 225.07deg, rgba(244,229,186,0.142) 225.07deg 225.87deg, rgba(244,229,186,0) 226.27deg 226.27deg, rgba(244,229,186,0.217) 226.27deg 226.51deg, rgba(244,229,186,0) 229.76deg 229.76deg, rgba(244,229,186,0.299) 229.76deg 230.37deg, rgba(244,229,186,0) 234.18deg 234.18deg, rgba(244,229,186,0.186) 234.18deg 234.72deg, rgba(244,229,186,0) 238.56deg 238.56deg, rgba(244,229,186,0.208) 238.56deg 239.15deg, rgba(244,229,186,0) 241.34deg 241.34deg, rgba(244,229,186,0.102) 241.34deg 242.16deg, rgba(244,229,186,0) 245.17deg 245.17deg, rgba(244,229,186,0.204) 245.17deg 245.70deg, rgba(244,229,186,0) 248.76deg 248.76deg, rgba(244,229,186,0.246) 248.76deg 249.15deg, rgba(244,229,186,0) 250.36deg 250.36deg, rgba(244,229,186,0.322) 250.36deg 250.85deg, rgba(244,229,186,0) 254.01deg 254.01deg, rgba(244,229,186,0.231) 254.01deg 254.36deg, rgba(244,229,186,0) 258.47deg 258.47deg, rgba(244,229,186,0.299) 258.47deg 259.11deg, rgba(244,229,186,0) 261.35deg 261.35deg, rgba(244,229,186,0.271) 261.35deg 262.17deg, rgba(244,229,186,0) 262.73deg 262.73deg, rgba(244,229,186,0.337) 262.73deg 263.32deg, rgba(244,229,186,0) 265.12deg 265.12deg, rgba(244,229,186,0.214) 265.12deg 265.59deg, rgba(244,229,186,0) 268.91deg 268.91deg, rgba(244,229,186,0.182) 268.91deg 269.58deg, rgba(244,229,186,0) 273.49deg 273.49deg, rgba(244,229,186,0.166) 273.49deg 274.27deg, rgba(244,229,186,0) 277.17deg 277.17deg, rgba(244,229,186,0.331) 277.17deg 277.79deg, rgba(244,229,186,0) 278.28deg 278.28deg, rgba(244,229,186,0.241) 278.28deg 279.08deg, rgba(244,229,186,0) 282.09deg 282.09deg, rgba(244,229,186,0.191) 282.09deg 282.44deg, rgba(244,229,186,0) 283.57deg 283.57deg, rgba(244,229,186,0.259) 283.57deg 284.34deg, rgba(244,229,186,0) 287.84deg 287.84deg, rgba(244,229,186,0.277) 287.84deg 288.55deg, rgba(244,229,186,0) 291.78deg 291.78deg, rgba(244,229,186,0.218) 291.78deg 292.20deg, rgba(244,229,186,0) 293.34deg 293.34deg, rgba(244,229,186,0.263) 293.34deg 293.54deg, rgba(244,229,186,0) 300.83deg 300.83deg, rgba(244,229,186,0.158) 300.83deg 301.54deg, rgba(244,229,186,0) 304.53deg 304.53deg, rgba(244,229,186,0.266) 304.53deg 305.25deg, rgba(244,229,186,0) 305.97deg 305.97deg, rgba(244,229,186,0.258) 305.97deg 306.64deg, rgba(244,229,186,0) 307.60deg 307.60deg, rgba(244,229,186,0.155) 307.60deg 308.43deg, rgba(244,229,186,0) 311.68deg 311.68deg, rgba(244,229,186,0.332) 311.68deg 312.40deg, rgba(244,229,186,0) 316.72deg 316.72deg, rgba(244,229,186,0.185) 316.72deg 316.97deg, rgba(244,229,186,0) 320.88deg 320.88deg, rgba(244,229,186,0.087) 320.88deg 321.18deg, rgba(244,229,186,0) 324.93deg 324.93deg, rgba(244,229,186,0.210) 324.93deg 325.11deg, rgba(244,229,186,0) 329.10deg 329.10deg, rgba(244,229,186,0.158) 329.10deg 329.59deg, rgba(244,229,186,0) 331.20deg 331.20deg, rgba(244,229,186,0.209) 331.20deg 331.35deg, rgba(244,229,186,0) 333.70deg 333.70deg, rgba(244,229,186,0.081) 333.70deg 334.14deg, rgba(244,229,186,0) 336.57deg 336.57deg, rgba(244,229,186,0.218) 336.57deg 337.15deg, rgba(244,229,186,0) 339.30deg 339.30deg, rgba(244,229,186,0.316) 339.30deg 339.99deg, rgba(244,229,186,0) 341.17deg 341.17deg, rgba(244,229,186,0.206) 341.17deg 341.58deg, rgba(244,229,186,0) 344.95deg 344.95deg, rgba(244,229,186,0.124) 344.95deg 345.36deg, rgba(244,229,186,0) 346.98deg 346.98deg, rgba(244,229,186,0.181) 346.98deg 347.38deg, rgba(244,229,186,0) 349.65deg 349.65deg, rgba(244,229,186,0.293) 349.65deg 349.83deg, rgba(244,229,186,0) 355.15deg 355.15deg, rgba(244,229,186,0.231) 355.15deg 355.36deg, rgba(244,229,186,0) 357.77deg 357.77deg, rgba(244,229,186,0.105) 357.77deg 358.39deg, rgba(244,229,186,0) 360deg 360deg);
+  --iris-fibers-dark: conic-gradient(from 0deg at 50% 50%, rgba(26,17,9,0) 0.81deg 0.81deg, rgba(26,17,9,0.132) 0.81deg 1.94deg, rgba(26,17,9,0) 4.05deg 4.05deg, rgba(26,17,9,0.276) 4.05deg 5.05deg, rgba(26,17,9,0) 9.35deg 9.35deg, rgba(26,17,9,0.104) 9.35deg 10.22deg, rgba(26,17,9,0) 13.84deg 13.84deg, rgba(26,17,9,0.273) 13.84deg 14.41deg, rgba(26,17,9,0) 18.63deg 18.63deg, rgba(26,17,9,0.319) 18.63deg 19.42deg, rgba(26,17,9,0) 20.97deg 20.97deg, rgba(26,17,9,0.287) 20.97deg 22.46deg, rgba(26,17,9,0) 25.53deg 25.53deg, rgba(26,17,9,0.267) 25.53deg 26.02deg, rgba(26,17,9,0) 27.57deg 27.57deg, rgba(26,17,9,0.177) 27.57deg 28.60deg, rgba(26,17,9,0) 32.49deg 32.49deg, rgba(26,17,9,0.085) 32.49deg 33.75deg, rgba(26,17,9,0) 35.27deg 35.27deg, rgba(26,17,9,0.206) 35.27deg 36.53deg, rgba(26,17,9,0) 39.86deg 39.86deg, rgba(26,17,9,0.233) 39.86deg 41.13deg, rgba(26,17,9,0) 42.65deg 42.65deg, rgba(26,17,9,0.081) 42.65deg 43.82deg, rgba(26,17,9,0) 45.87deg 45.87deg, rgba(26,17,9,0.290) 45.87deg 46.21deg, rgba(26,17,9,0) 51.47deg 51.47deg, rgba(26,17,9,0.195) 51.47deg 52.60deg, rgba(26,17,9,0) 56.69deg 56.69deg, rgba(26,17,9,0.196) 56.69deg 57.50deg, rgba(26,17,9,0) 58.70deg 58.70deg, rgba(26,17,9,0.186) 58.70deg 59.42deg, rgba(26,17,9,0) 62.05deg 62.05deg, rgba(26,17,9,0.109) 62.05deg 62.70deg, rgba(26,17,9,0) 66.96deg 66.96deg, rgba(26,17,9,0.210) 66.96deg 67.22deg, rgba(26,17,9,0) 69.42deg 69.42deg, rgba(26,17,9,0.145) 69.42deg 70.76deg, rgba(26,17,9,0) 73.19deg 73.19deg, rgba(26,17,9,0.302) 73.19deg 73.90deg, rgba(26,17,9,0) 78.95deg 78.95deg, rgba(26,17,9,0.256) 78.95deg 79.54deg, rgba(26,17,9,0) 81.15deg 81.15deg, rgba(26,17,9,0.143) 81.15deg 82.07deg, rgba(26,17,9,0) 83.76deg 83.76deg, rgba(26,17,9,0.269) 83.76deg 84.62deg, rgba(26,17,9,0) 88.91deg 88.91deg, rgba(26,17,9,0.249) 88.91deg 89.73deg, rgba(26,17,9,0) 93.65deg 93.65deg, rgba(26,17,9,0.304) 93.65deg 94.08deg, rgba(26,17,9,0) 96.96deg 96.96deg, rgba(26,17,9,0.228) 96.96deg 97.69deg, rgba(26,17,9,0) 99.22deg 99.22deg, rgba(26,17,9,0.075) 99.22deg 99.49deg, rgba(26,17,9,0) 101.00deg 101.00deg, rgba(26,17,9,0.260) 101.00deg 101.33deg, rgba(26,17,9,0) 103.66deg 103.66deg, rgba(26,17,9,0.113) 103.66deg 104.44deg, rgba(26,17,9,0) 106.33deg 106.33deg, rgba(26,17,9,0.154) 106.33deg 107.54deg, rgba(26,17,9,0) 108.73deg 108.73deg, rgba(26,17,9,0.069) 108.73deg 109.47deg, rgba(26,17,9,0) 110.92deg 110.92deg, rgba(26,17,9,0.094) 110.92deg 111.34deg, rgba(26,17,9,0) 113.65deg 113.65deg, rgba(26,17,9,0.230) 113.65deg 114.75deg, rgba(26,17,9,0) 117.45deg 117.45deg, rgba(26,17,9,0.238) 117.45deg 118.72deg, rgba(26,17,9,0) 122.99deg 122.99deg, rgba(26,17,9,0.107) 122.99deg 123.92deg, rgba(26,17,9,0) 126.27deg 126.27deg, rgba(26,17,9,0.213) 126.27deg 127.66deg, rgba(26,17,9,0) 128.01deg 128.01deg, rgba(26,17,9,0.239) 128.01deg 128.73deg, rgba(26,17,9,0) 129.78deg 129.78deg, rgba(26,17,9,0.287) 129.78deg 130.52deg, rgba(26,17,9,0) 133.92deg 133.92deg, rgba(26,17,9,0.305) 133.92deg 134.40deg, rgba(26,17,9,0) 138.53deg 138.53deg, rgba(26,17,9,0.126) 138.53deg 139.89deg, rgba(26,17,9,0) 142.77deg 142.77deg, rgba(26,17,9,0.187) 142.77deg 143.94deg, rgba(26,17,9,0) 148.04deg 148.04deg, rgba(26,17,9,0.253) 148.04deg 149.40deg, rgba(26,17,9,0) 151.46deg 151.46deg, rgba(26,17,9,0.164) 151.46deg 152.57deg, rgba(26,17,9,0) 156.89deg 156.89deg, rgba(26,17,9,0.072) 156.89deg 157.55deg, rgba(26,17,9,0) 162.42deg 162.42deg, rgba(26,17,9,0.216) 162.42deg 163.23deg, rgba(26,17,9,0) 166.68deg 166.68deg, rgba(26,17,9,0.124) 166.68deg 167.03deg, rgba(26,17,9,0) 172.25deg 172.25deg, rgba(26,17,9,0.247) 172.25deg 173.55deg, rgba(26,17,9,0) 173.94deg 173.94deg, rgba(26,17,9,0.142) 173.94deg 174.67deg, rgba(26,17,9,0) 177.54deg 177.54deg, rgba(26,17,9,0.192) 177.54deg 178.53deg, rgba(26,17,9,0) 180.80deg 180.80deg, rgba(26,17,9,0.065) 180.80deg 182.17deg, rgba(26,17,9,0) 183.22deg 183.22deg, rgba(26,17,9,0.273) 183.22deg 184.31deg, rgba(26,17,9,0) 187.86deg 187.86deg, rgba(26,17,9,0.166) 187.86deg 189.05deg, rgba(26,17,9,0) 192.74deg 192.74deg, rgba(26,17,9,0.110) 192.74deg 193.46deg, rgba(26,17,9,0) 196.12deg 196.12deg, rgba(26,17,9,0.308) 196.12deg 196.68deg, rgba(26,17,9,0) 198.77deg 198.77deg, rgba(26,17,9,0.290) 198.77deg 199.37deg, rgba(26,17,9,0) 202.19deg 202.19deg, rgba(26,17,9,0.108) 202.19deg 203.07deg, rgba(26,17,9,0) 206.24deg 206.24deg, rgba(26,17,9,0.233) 206.24deg 207.73deg, rgba(26,17,9,0) 209.91deg 209.91deg, rgba(26,17,9,0.271) 209.91deg 211.20deg, rgba(26,17,9,0) 216.38deg 216.38deg, rgba(26,17,9,0.302) 216.38deg 217.44deg, rgba(26,17,9,0) 221.55deg 221.55deg, rgba(26,17,9,0.220) 221.55deg 222.97deg, rgba(26,17,9,0) 226.29deg 226.29deg, rgba(26,17,9,0.215) 226.29deg 227.02deg, rgba(26,17,9,0) 228.73deg 228.73deg, rgba(26,17,9,0.238) 228.73deg 230.18deg, rgba(26,17,9,0) 231.08deg 231.08deg, rgba(26,17,9,0.161) 231.08deg 231.85deg, rgba(26,17,9,0) 232.98deg 232.98deg, rgba(26,17,9,0.152) 232.98deg 233.64deg, rgba(26,17,9,0) 237.91deg 237.91deg, rgba(26,17,9,0.270) 237.91deg 238.29deg, rgba(26,17,9,0) 240.86deg 240.86deg, rgba(26,17,9,0.223) 240.86deg 241.57deg, rgba(26,17,9,0) 244.40deg 244.40deg, rgba(26,17,9,0.221) 244.40deg 245.57deg, rgba(26,17,9,0) 246.36deg 246.36deg, rgba(26,17,9,0.125) 246.36deg 247.63deg, rgba(26,17,9,0) 249.01deg 249.01deg, rgba(26,17,9,0.287) 249.01deg 249.41deg, rgba(26,17,9,0) 250.82deg 250.82deg, rgba(26,17,9,0.116) 250.82deg 251.11deg, rgba(26,17,9,0) 263.15deg 263.15deg, rgba(26,17,9,0.201) 263.15deg 263.47deg, rgba(26,17,9,0) 268.78deg 268.78deg, rgba(26,17,9,0.308) 268.78deg 269.21deg, rgba(26,17,9,0) 270.35deg 270.35deg, rgba(26,17,9,0.235) 270.35deg 271.33deg, rgba(26,17,9,0) 273.61deg 273.61deg, rgba(26,17,9,0.079) 273.61deg 275.03deg, rgba(26,17,9,0) 278.93deg 278.93deg, rgba(26,17,9,0.100) 278.93deg 280.41deg, rgba(26,17,9,0) 283.54deg 283.54deg, rgba(26,17,9,0.190) 283.54deg 284.45deg, rgba(26,17,9,0) 287.33deg 287.33deg, rgba(26,17,9,0.306) 287.33deg 288.45deg, rgba(26,17,9,0) 290.62deg 290.62deg, rgba(26,17,9,0.182) 290.62deg 292.06deg, rgba(26,17,9,0) 293.51deg 293.51deg, rgba(26,17,9,0.080) 293.51deg 293.77deg, rgba(26,17,9,0) 298.74deg 298.74deg, rgba(26,17,9,0.265) 298.74deg 299.54deg, rgba(26,17,9,0) 301.29deg 301.29deg, rgba(26,17,9,0.289) 301.29deg 302.17deg, rgba(26,17,9,0) 305.18deg 305.18deg, rgba(26,17,9,0.287) 305.18deg 306.20deg, rgba(26,17,9,0) 308.40deg 308.40deg, rgba(26,17,9,0.106) 308.40deg 309.16deg, rgba(26,17,9,0) 311.72deg 311.72deg, rgba(26,17,9,0.122) 311.72deg 312.50deg, rgba(26,17,9,0) 316.80deg 316.80deg, rgba(26,17,9,0.228) 316.80deg 317.93deg, rgba(26,17,9,0) 320.11deg 320.11deg, rgba(26,17,9,0.198) 320.11deg 321.52deg, rgba(26,17,9,0) 324.49deg 324.49deg, rgba(26,17,9,0.082) 324.49deg 324.75deg, rgba(26,17,9,0) 327.93deg 327.93deg, rgba(26,17,9,0.130) 327.93deg 329.32deg, rgba(26,17,9,0) 331.81deg 331.81deg, rgba(26,17,9,0.308) 331.81deg 332.59deg, rgba(26,17,9,0) 337.35deg 337.35deg, rgba(26,17,9,0.309) 337.35deg 337.87deg, rgba(26,17,9,0) 340.62deg 340.62deg, rgba(26,17,9,0.255) 340.62deg 340.87deg, rgba(26,17,9,0) 343.28deg 343.28deg, rgba(26,17,9,0.301) 343.28deg 343.57deg, rgba(26,17,9,0) 347.07deg 347.07deg, rgba(26,17,9,0.234) 347.07deg 347.49deg, rgba(26,17,9,0) 352.43deg 352.43deg, rgba(26,17,9,0.219) 352.43deg 353.77deg, rgba(26,17,9,0) 357.96deg 357.96deg, rgba(26,17,9,0.078) 357.96deg 359.16deg, rgba(26,17,9,0) 360deg 360deg);
+}
