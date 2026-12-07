@@ -1,14 +1,29 @@
 /*
  * Eye tracking
- * Moves the iris toward the pointer inside an elliptical, anatomically
- * restrained range. Position is expressed as a percentage of the iris size,
- * so it stays correct at every viewport size.
+ * Moves the iris toward the pointer inside a geometry-based range derived
+ * from the eye stage (1000x700 units): the iris diameter is 301 units
+ * (35% of the 860-unit globe), its centre rests at (500, 345), and the
+ * aperture edges at that height sit at x~150 (inner canthus) and x~872
+ * (outer canthus). Position is expressed as a percentage of the iris
+ * diameter, so it stays correct at every viewport size.
  */
 (function () {
   "use strict";
 
-  var MAX_X = 30; // percent of iris width
-  var MAX_Y = 13; // percent of iris height
+  // Travel limits as a percentage of the iris diameter. Horizontally the
+  // iris edge stops ~14 stage units (a thin sclera sliver) short of the
+  // canthus: left travel (500-150-150-14)/301 = 62%, right travel
+  // (872-150-14-500)/301 = 69%, taken as 68%. Vertically the pupil is
+  // allowed to approach each lid margin (slightly occluded at the
+  // extreme, as a real lid overlap), not just the iris edge.
+  var MAX_X_LEFT = 62;
+  var MAX_X_RIGHT = 68;
+  var MAX_Y_UP = 16;
+  var MAX_Y_DOWN = 26;
+  // Superellipse exponent for the gaze boundary. Above 2, a diagonal
+  // glance can reach ~82% of both axis extremes at once instead of being
+  // scaled down to ~71% by a plain ellipse.
+  var BOUNDARY_POWER = 3.5;
   var EASING_PER_SECOND = 9;
   var SETTLE_THRESHOLD = 0.015;
 
@@ -78,15 +93,21 @@
       var normalizedX = (event.clientX - centerX) / (bounds.width * 0.34);
       var normalizedY = (event.clientY - centerY) / (bounds.height * 0.32);
 
-      // Clamp the vector to an ellipse so diagonal glances never overshoot.
-      var distance = Math.hypot(normalizedX, normalizedY);
+      // Clamp the vector to a superellipse boundary so diagonal glances
+      // can approach the combined horizontal and vertical extremes
+      // without overshooting either axis limit.
+      var distance = Math.pow(
+        Math.pow(Math.abs(normalizedX), BOUNDARY_POWER) +
+          Math.pow(Math.abs(normalizedY), BOUNDARY_POWER),
+        1 / BOUNDARY_POWER
+      );
       if (distance > 1) {
         normalizedX /= distance;
         normalizedY /= distance;
       }
 
-      targetX = normalizedX * MAX_X;
-      targetY = normalizedY * MAX_Y;
+      targetX = normalizedX * (normalizedX < 0 ? MAX_X_LEFT : MAX_X_RIGHT);
+      targetY = normalizedY * (normalizedY < 0 ? MAX_Y_UP : MAX_Y_DOWN);
       animate();
     }
 
