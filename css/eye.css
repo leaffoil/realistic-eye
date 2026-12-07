@@ -504,32 +504,32 @@ body {
 
 .catchlight {
   position: absolute;
-  border-radius: 50%;
-  background:
-    radial-gradient(ellipse at 42% 38%, rgba(255, 254, 248, 0.88) 0 42%, rgba(255, 251, 240, 0.7) 62%, rgba(255, 248, 232, 0.2) 85%, transparent 100%);
-  filter: blur(0.7px);
+  pointer-events: none;
   mix-blend-mode: screen;
 }
 
+/* A soft, slightly rotated window reflection: four panes with feathered
+   edges, brightest at the upper left. */
 .catchlight--main {
-  top: 40.4%;
-  left: 46.1%;
-  width: 2.4%;
-  aspect-ratio: 0.62;
-  transform: rotate(-20deg);
-  border-radius: 42% 58% 48% 52% / 34% 42% 58% 66%;
-  box-shadow:
-    0 0 1.7% 0.5% rgba(255, 253, 244, 0.12),
-    0 0 4% 1% rgba(255, 246, 228, 0.04);
+  top: 40.6%;
+  left: 44.7%;
+  width: 3.9%;
+  height: 5.7%;
+  transform: rotate(-6deg);
+  filter: blur(0.7px);
+  opacity: 0.82;
 }
 
 .catchlight--small {
-  top: 43.4%;
-  left: 49.2%;
-  width: 1.4%;
-  aspect-ratio: 1;
+  top: 44.6%;
+  left: 48.8%;
+  width: 1.05%;
+  height: 1.5%;
   border-radius: 50%;
-  filter: blur(0.25px);
+  background:
+    radial-gradient(ellipse at 42% 38%, rgba(255, 254, 248, 0.62) 0 34%, rgba(255, 251, 240, 0.38) 64%, rgba(255, 248, 232, 0.08) 86%, transparent 100%);
+  filter: blur(0.9px);
+  opacity: 0.6;
 }
 
 .cornea-cloud {
@@ -551,11 +551,23 @@ body {
   z-index: 7;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 9% 17% at 5% 53%, rgba(66, 28, 22, 0.55), transparent 75%),
-    radial-gradient(ellipse 8% 15% at 95% 53%, rgba(55, 23, 18, 0.48), transparent 75%),
-    radial-gradient(ellipse 3.6% 7% at 93.6% 52%, rgba(106, 72, 60, 0.45), transparent 72%),
-    radial-gradient(ellipse 3% 6% at 7.4% 52%, rgba(139, 92, 80, 0.35), transparent 72%),
+    radial-gradient(ellipse 8% 14% at 14.2% 57%, rgba(66, 28, 22, 0.48), transparent 75%),
+    radial-gradient(ellipse 7% 13% at 94.5% 52.5%, rgba(55, 23, 18, 0.45), transparent 75%),
+    radial-gradient(ellipse 3.4% 6% at 93.2% 52.2%, rgba(106, 72, 60, 0.42), transparent 72%),
+    radial-gradient(ellipse 2.8% 5% at 14.6% 56.4%, rgba(139, 92, 80, 0.26), transparent 72%),
     linear-gradient(to bottom, rgba(0, 0, 0, 0.14), transparent 20%, transparent 82%, rgba(0, 0, 0, 0.1));
+}
+
+/* Skin-coloured lid overhangs. They are clipped by the almond, so their lower
+   edges become the real lid margins and hide the top and bottom of the globe. */
+.lid-occluders {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
 }
 
 .opening-lines {
@@ -570,15 +582,15 @@ body {
 
 .inner-lid-shadow {
   fill: none;
-  stroke: rgba(22, 11, 8, 0.88);
-  stroke-width: 64;
+  stroke: rgba(22, 11, 8, 0.7);
+  stroke-width: 48;
   stroke-linecap: round;
 }
 
 .inner-lid-veil {
   fill: none;
-  stroke: rgba(26, 16, 12, 0.38);
-  stroke-width: 106;
+  stroke: rgba(26, 16, 12, 0.24);
+  stroke-width: 80;
   stroke-linecap: round;
 }
 
@@ -599,34 +611,34 @@ body {
 .lower-lid-veil {
   fill: none;
   stroke: rgba(35, 19, 14, 0.32);
-  stroke-width: 96;
+  stroke-width: 86;
   stroke-linecap: round;
 }
 
 .caruncle {
   position: absolute;
-  top: 50.2%;
-  left: 7.75%;
+  top: 55.4%;
+  left: 13.3%;
   z-index: 9;
-  width: 2.3%;
-  height: 3.4%;
-  transform: rotate(8deg);
-  border-radius: 50% 46% 52% 48%;
-  background: radial-gradient(ellipse at 58% 42%, #c08a79 0%, #a46455 38%, #7c463c 68%, rgba(78, 38, 32, 0.2) 100%);
-  filter: blur(1.4px);
-  opacity: 0.6;
+  width: 2.5%;
+  height: 3.2%;
+  transform: rotate(-8deg);
+  border-radius: 56% 44% 52% 48% / 46% 50% 42% 58%;
+  background: radial-gradient(ellipse 62% 54% at 54% 44%, rgba(160, 98, 82, 0.9) 0%, rgba(133, 78, 66, 0.8) 38%, rgba(102, 59, 50, 0.45) 70%, rgba(78, 38, 32, 0) 100%);
+  filter: blur(1.9px);
+  opacity: 0.62;
 }
 
 .caruncle::after {
   position: absolute;
-  top: 24%;
-  left: 30%;
-  width: 26%;
-  height: 22%;
+  top: 26%;
+  left: 34%;
+  width: 22%;
+  height: 18%;
   content: "";
   border-radius: 50%;
-  background: rgba(255, 235, 220, 0.55);
-  filter: blur(0.8px);
+  background: rgba(255, 235, 220, 0.2);
+  filter: blur(1.5px);
 }
 
 /* --------------------------------------------------------------------------
@@ -668,7 +680,7 @@ body {
 
 .upper-lid-margin {
   fill: none;
-  stroke: rgba(221, 172, 151, 0.3);
+  stroke: rgba(221, 172, 151, 0.2);
   stroke-width: 8;
   stroke-linecap: round;
 }
@@ -707,10 +719,6 @@ body {
   opacity: 0.9;
 }
 
-.lashes {
-  opacity: 1;
-}
-
 .lower-lid-light {
   fill: none;
   stroke: rgba(255, 230, 216, 0.09);
@@ -720,7 +728,7 @@ body {
 
 .lower-lid-margin {
   fill: none;
-  stroke: rgba(166, 108, 92, 0.24);
+  stroke: rgba(166, 108, 92, 0.17);
   stroke-width: 3;
   stroke-linecap: round;
 }

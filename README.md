@@ -26,7 +26,7 @@ python3 -m http.server 4173
 
 - The opening is an SVG `clipPath` (almond in a 10:7 stage). Everything inside it is clipped to the eye shape.
 - The globe is a large circle holding the sclera, faint veins, the iris, and the cornea reflections. The iris is a stack of radial gradients, two generated conic-gradient fibre fields, a turbulence-displaced layer, crypts, collarette and limbus.
-- Lids, lash line, wet margin, lashes, crease and skin creases are SVG strokes layered over (and under) the opening.
+- Skin-coloured lid overhangs sit inside the aperture clip, above the globe, so their curved lower edges form the real upper and lower lid margins and occlude the iris/pupil at the extremes. Lash lines, wet margins, lashes, crease and skin creases are SVG strokes layered over (and under) the opening; the caruncle sits in the inner canthus.
 - Turbulence, mottling and grain are inline SVG data URIs, so there are no external assets.
 
 ## Tracking
