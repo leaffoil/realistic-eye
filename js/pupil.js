@@ -13,6 +13,12 @@
  * pupil responding to light. A simulated light level (0 = dark,
  * 1 = bright) can drive the target size; it is a configuration input
  * only — no ambient-light sensor is read.
+ *
+ * Once settled, a very subtle two-sine fluctuation (pupillary unrest,
+ * at most ~0.5% of the iris diameter) keeps the size alive. It fades
+ * in only after a transition settles and is switched off instantly
+ * by any deliberate size change, so it never interferes with
+ * dilation or constriction. Everything runs on one rAF loop.
  */
 (function () {
   "use strict";
@@ -23,6 +29,14 @@
   var CONSTRICT_RATE = 8; // per second (target below current)
   var DILATE_RATE = 2.5; // per second (target above current)
   var SETTLE_THRESHOLD = 0.02; // percent of iris diameter
+  // Pupillary unrest: two low-amplitude sines (percent of iris
+  // diameter). Combined peak deviation is ~0.53% (~1-2px), barely
+  // noticeable. Fades in over ~1s after settling.
+  var OSCILLATION_A = 0.35;
+  var OSCILLATION_B = 0.18;
+  var OSCILLATION_PERIOD_A_MS = 3100;
+  var OSCILLATION_PERIOD_B_MS = 1700;
+  var OSCILLATION_FADE_IN_RATE = 1.2; // per second
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
@@ -38,14 +52,38 @@
     var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     var motionEnabled = !reducedMotion.matches;
 
+    var oscillationEnabled =
+      typeof options.oscillation !== "boolean" ? true : options.oscillation;
+    var oscillationAmplitude =
+      typeof options.oscillationAmplitude === "number"
+        ? options.oscillationAmplitude
+        : 1;
+
     var destroyed = false;
     var size = clamp(defaultSize, minSize, maxSize);
     var targetSize = size;
     var frameId = 0;
     var lastFrameTime = 0;
+    var oscillationTimeMs = 0;
+    var oscillationScale = 0;
+    var renderedSize = size;
+
+    function oscillationOffset() {
+      var t = oscillationTimeMs;
+      return (
+        (OSCILLATION_A * Math.sin((2 * Math.PI * t) / OSCILLATION_PERIOD_A_MS) +
+          OSCILLATION_B * Math.sin((2 * Math.PI * t) / OSCILLATION_PERIOD_B_MS + 1.3)) *
+        oscillationAmplitude
+      );
+    }
 
     function render() {
-      eye.style.setProperty("--pupil-size", clamp(size, minSize, maxSize).toFixed(3));
+      renderedSize = clamp(
+        size + oscillationOffset() * oscillationScale,
+        minSize,
+        maxSize
+      );
+      eye.style.setProperty("--pupil-size", renderedSize.toFixed(3));
     }
 
     function stopAnimation() {
@@ -59,6 +97,7 @@
       frameId = 0;
       var elapsedSeconds = Math.min(Math.max((now - lastFrameTime) / 1000, 0), 0.05);
       lastFrameTime = now;
+      oscillationTimeMs += elapsedSeconds * 1000;
 
       var rate = targetSize < size ? CONSTRICT_RATE : DILATE_RATE;
       size += (targetSize - size) * (1 - Math.exp(-rate * elapsedSeconds));
@@ -68,16 +107,31 @@
         size = targetSize;
       }
 
+      // Fluctuation fades in only once settled (and only when enabled
+      // and motion is allowed); any deliberate change zeroes it first.
+      var oscillationDesired = oscillationEnabled && motionEnabled && settled ? 1 : 0;
+      oscillationScale +=
+        (oscillationDesired - oscillationScale) *
+        (1 - Math.exp(-OSCILLATION_FADE_IN_RATE * elapsedSeconds));
+      if (Math.abs(oscillationDesired - oscillationScale) < 0.001) {
+        oscillationScale = oscillationDesired;
+      }
+
       render();
 
-      if (!settled) {
+      var keepRunning =
+        !settled ||
+        oscillationScale < 0.999 ||
+        (oscillationEnabled && motionEnabled);
+      if (keepRunning) {
         frameId = window.requestAnimationFrame(tick);
       }
     }
 
     function animate() {
       if (!motionEnabled || destroyed || frameId || document.hidden) return;
-      if (Math.abs(targetSize - size) < SETTLE_THRESHOLD) return;
+      var transitioning = Math.abs(targetSize - size) >= SETTLE_THRESHOLD;
+      if (!transitioning && !(oscillationEnabled && motionEnabled)) return;
       lastFrameTime = performance.now();
       frameId = window.requestAnimationFrame(tick);
     }
@@ -94,8 +148,11 @@
       motionEnabled = !reducedMotion.matches;
       if (!motionEnabled) {
         stopAnimation();
+        oscillationScale = 0;
         size = targetSize;
         render();
+      } else {
+        animate();
       }
     }
 
@@ -105,6 +162,7 @@
     }
 
     render();
+    animate();
 
     return {
       // Set the pupil diameter immediately (percent of iris diameter,
@@ -112,9 +170,11 @@
       setSize: function (percent) {
         if (destroyed) return size;
         stopAnimation();
+        oscillationScale = 0;
         size = clamp(percent, minSize, maxSize);
         targetSize = size;
         render();
+        animate();
         return size;
       },
       // Animate toward a target diameter. Constriction (shrinking) is
@@ -122,7 +182,11 @@
       // immediately, with no animated loop.
       setTargetSize: function (percent) {
         if (destroyed) return targetSize;
+        // Deliberate change: fluctuation switches off immediately so
+        // it cannot interfere with the transition.
+        oscillationScale = 0;
         targetSize = clamp(percent, minSize, maxSize);
+        render();
         if (!motionEnabled) {
           stopAnimation();
           size = targetSize;
@@ -144,6 +208,9 @@
       },
       getTargetSize: function () {
         return targetSize;
+      },
+      getRenderedSize: function () {
+        return renderedSize;
       },
       isAnimating: function () {
         return frameId !== 0;
