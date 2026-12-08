@@ -19,7 +19,8 @@ python3 -m http.server 4173
 | --- | --- |
 | `index.html` | Markup, the SVG aperture clip, iris warp filter and lid detail |
 | `css/eye.css` | Every surface: skin, sclera, iris, cornea, lids, lashes, grain |
-| `js/eye-tracking.js` | Pointer steering, elliptical clamping, easing |
+| `js/eye-tracking.js` | Pointer steering, gaze boundary, easing |
+| `js/blink.js` | Automatic blinking (lid travel, timing, visibility/reduced-motion handling) |
 | `js/main.js` | Wires the tracker to the eye |
 
 ## How the look is built
@@ -27,6 +28,7 @@ python3 -m http.server 4173
 - The opening is an SVG `clipPath` (almond in a 10:7 stage). Everything inside it is clipped to the eye shape.
 - The globe is a large circle holding the sclera, faint veins, the iris, and the cornea reflections. The iris is a stack of radial gradients, two generated conic-gradient fibre fields, a turbulence-displaced layer, crypts, collarette and limbus.
 - Skin-coloured lid overhangs sit inside the aperture clip, above the globe, so their curved lower edges form the real upper and lower lid margins and occlude the iris/pupil at the extremes. Lash lines, wet margins, lashes, crease and skin creases are SVG strokes layered over (and under) the opening; the caruncle sits in the inner canthus.
+- Blinking sweeps those same lid layers down/up until they overlap across the aperture (upper lid travels most), holds briefly, and reopens — all on `requestAnimationFrame`, at randomised 3–6s intervals with occasional double blinks. It never touches the gaze variables, pauses while the page is hidden, and is disabled under `prefers-reduced-motion`.
 - Turbulence, mottling and grain are inline SVG data URIs, so there are no external assets.
 
 ## Tracking

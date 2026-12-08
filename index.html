@@ -11,6 +11,7 @@
     <title>Realistic Eye</title>
     <link rel="stylesheet" href="css/eye.css" />
     <script src="js/eye-tracking.js" defer></script>
+    <script src="js/blink.js" defer></script>
     <script src="js/main.js" defer></script>
   </head>
   <body>
@@ -98,14 +99,18 @@
               </linearGradient>
             </defs>
             <path
+              class="occluder occluder--upper"
               fill="url(#lid-upper-skin)"
               d="M -30 -30 H 1030 V 390 C 1010 386 962 382 922 376 C 875 359 813 330 747 304 C 673 275 591 256 500 256 C 431 256 363 268 292 292 C 218 319 158 352 144 388 L -30 418 Z"
             />
             <path
+              class="occluder occluder--lower"
               fill="url(#lid-lower-skin)"
               d="M -30 730 H 1030 V 380 C 958 378 938 379 924 380 C 855 408 790 434 722 460 C 648 485 578 498 500 498 C 428 498 360 487 292 468 C 230 450 182 426 148 410 L -30 400 Z"
             />
           </svg>
+
+          <div class="blink-grain" aria-hidden="true"></div>
 
           <svg class="opening-lines" viewBox="0 0 1000 700" preserveAspectRatio="none">
             <defs>
@@ -172,8 +177,12 @@
             <filter id="lash-soft" x="-20%" y="-30%" width="140%" height="160%">
               <feGaussianBlur stdDeviation="0.45" />
             </filter>
+            <clipPath id="aperture-user" clipPathUnits="userSpaceOnUse">
+              <path d="M 142 384 C 134 390 136 396 138 399 C 140 404 142 410 148 413 C 185 431 235 455 292 475 C 360 494 428 505 500 505 C 578 505 648 492 722 467 C 790 441 855 412 924 378 C 922 372 918 367 912 364 C 875 349 813 320 747 294 C 673 265 591 246 500 246 C 430 246 362 258 290 282 C 215 312 152 346 142 384 Z" />
+            </clipPath>
           </defs>
 
+          <g class="blink-crease">
           <path
             class="upper-lid-haze"
             d="M 122 366 C 218 306 332 266 500 264 C 668 266 788 320 878 364"
@@ -189,6 +198,7 @@
             d="M 185 330 C 295 236 390 204 500 204 C 615 204 710 240 815 330"
             filter="url(#line-haze)"
           />
+          </g>
           <path
             class="outer-corner-line"
             d="M 886 356 C 916 357 946 370 976 396"
@@ -206,6 +216,8 @@
           />
           <path class="skin-wrinkle" d="M 300 566 C 362 580 430 586 502 586" filter="url(#line-haze)" />
           <path class="skin-wrinkle" d="M 620 580 C 678 582 730 574 770 558" filter="url(#line-haze)" />
+          <g clip-path="url(#aperture-user)">
+          <g class="blink-upper">
           <path
             class="upper-lid-margin"
             d="M 144 388 C 158 352 218 319 292 292 C 363 268 431 256 500 256 C 591 256 673 275 747 304 C 813 330 876 358 922 376"
@@ -225,7 +237,10 @@
             d="M 142 378 C 210 316 338 264 500 258 C 662 264 794 317 904 375"
             filter="url(#line-soft)"
           />
+          </g>
+          </g>
 
+          <g class="blink-lower">
           <g class="lower-lashes" filter="url(#lash-soft)">
             <path d="M 227.2 453.5 C 227.4 455.6, 227.2 460.4, 226.8 463.1 C 227.2 460.4, 227.7 455.6, 228.0 453.5 Z" opacity="0.35"/>
             <path d="M 251.5 462.6 C 251.5 465.9, 250.9 473.6, 250.2 477.8 C 251.0 473.6, 251.9 465.9, 252.3 462.6 Z" opacity="0.37"/>
@@ -246,7 +261,9 @@
             <path d="M 780.9 444.1 C 782.5 448.2, 787.4 457.7, 792.3 463.0 C 787.5 457.7, 783.0 448.2, 782.0 444.1 Z" opacity="0.39"/>
             <path d="M 807.6 433.2 C 809.2 436.5, 813.8 443.9, 818.5 448.0 C 814.0 443.9, 809.6 436.5, 808.7 433.2 Z" opacity="0.47"/>
           </g>
+          </g>
 
+          <g class="blink-lashes">
           <g class="lashes" filter="url(#lash-soft)" transform="translate(0 9)">
             <path d="M 143.6 368.0 C 143.6 380.1, 140.4 361.2, 139.5 345.2 C 140.8 361.2, 146.0 380.1, 146.6 368.0 Z" opacity="0.66"/>
             <path d="M 148.9 360.6 C 148.7 373.4, 143.4 352.2, 138.9 332.7 C 143.8 352.2, 151.3 373.4, 152.2 360.6 Z" opacity="0.41"/>
@@ -335,11 +352,18 @@
             <path d="M 831.4 329.5 C 832.8 335.5, 854.0 321.5, 859.1 302.9 C 854.1 321.5, 833.6 335.5, 832.3 329.5 Z" opacity="0.47"/>
             <path d="M 861.4 342.7 C 862.7 346.2, 877.9 334.8, 885.7 316.3 C 878.1 334.8, 863.8 346.2, 862.7 342.7 Z" opacity="0.33"/>
           </g>
+          </g>
 
           <path
-            class="lower-lid-fold"
+            class="lower-lid-fold blink-lower-fold"
             d="M 245 505 C 340 552 435 563 535 564 C 640 562 725 543 785 505"
             filter="url(#line-haze)"
+          />
+          <path
+            class="blink-seam"
+            d="M 150 378 C 185 394 240 419 292 438 C 358 457 428 468 500 468 C 578 468 648 455 722 430 C 790 406 856 380 918 356"
+            filter="url(#line-soft)"
+            opacity="0"
           />
         </svg>
 

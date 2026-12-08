@@ -4,7 +4,13 @@
   var eye = document.getElementById("eye");
   var iris = document.getElementById("iris");
 
-  if (!eye || !iris || !window.EyeTracking) return;
+  if (!eye) return;
 
-  window.EyeTracking.createEyeTracker({ eye: eye, iris: iris });
+  if (iris && window.EyeTracking) {
+    window.EyeTracking.createEyeTracker({ eye: eye, iris: iris });
+  }
+
+  if (window.EyeBlink) {
+    window.eyeBlink = window.EyeBlink.createBlinker({ eye: eye });
+  }
 })();

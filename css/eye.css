@@ -570,6 +570,19 @@ body {
   pointer-events: none;
 }
 
+/* Skin grain over the closing lids. Transparent at rest (so the open
+   eye is unchanged); the blinker fades it in with closure. */
+.blink-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 150px 150px;
+  mix-blend-mode: soft-light;
+  opacity: 0;
+}
+
 .opening-lines {
   position: absolute;
   inset: 0;
@@ -739,6 +752,13 @@ body {
   stroke-width: 3;
   stroke-linecap: round;
   opacity: 0.75;
+}
+
+.blink-seam {
+  fill: none;
+  stroke: rgba(24, 13, 10, 0.85);
+  stroke-width: 7;
+  stroke-linecap: round;
 }
 
 .lower-lid-fold {
