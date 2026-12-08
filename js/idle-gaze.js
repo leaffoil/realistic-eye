@@ -23,8 +23,14 @@
   var RETURN_CHANCE = 0.35; // share of shifts that head back to centre
   var MAX_IDLE_X = 5; // percent of iris diameter
   var MAX_IDLE_Y = 2.5;
-  var EASING_PER_SECOND = 4.5; // gentle drift, frame-rate independent
+  // Gentle critically damped spring for idle drift (same integrator
+  // style as the cursor tracker, tuned slower): soft acceleration
+  // into each drift target with a natural settle, no overshoot.
+  var DRIFT_STIFFNESS = 26;
+  var DRIFT_DAMPING_RATIO = 1.05;
+  var DRIFT_DAMPING = 2 * DRIFT_DAMPING_RATIO * Math.sqrt(DRIFT_STIFFNESS);
   var SETTLE_THRESHOLD = 0.02;
+  var SETTLE_VELOCITY = 0.02;
   var SACCADE_DELAY_MS = [900, 2600]; // randomised pause between saccades
   var MAX_SACCADE_X = 2; // percent of iris diameter
   var MAX_SACCADE_Y = 1.2;
@@ -68,6 +74,8 @@
     var targetY = 0;
     var currentX = 0;
     var currentY = 0;
+    var velocityX = 0;
+    var velocityY = 0;
     var saccadeTargetX = 0;
     var saccadeTargetY = 0;
     var saccadeX = 0;
@@ -123,19 +131,28 @@
       var elapsedSeconds = Math.min(Math.max((now - lastFrameTime) / 1000, 0), 0.05);
       lastFrameTime = now;
 
-      var blend = 1 - Math.exp(-EASING_PER_SECOND * elapsedSeconds);
-      currentX += (targetX - currentX) * blend;
-      currentY += (targetY - currentY) * blend;
+      var steps = Math.max(1, Math.ceil(elapsedSeconds / (1 / 120)));
+      var stepSeconds = elapsedSeconds / steps;
+      for (var step = 0; step < steps; step++) {
+        velocityX += (DRIFT_STIFFNESS * (targetX - currentX) - DRIFT_DAMPING * velocityX) * stepSeconds;
+        currentX += velocityX * stepSeconds;
+        velocityY += (DRIFT_STIFFNESS * (targetY - currentY) - DRIFT_DAMPING * velocityY) * stepSeconds;
+        currentY += velocityY * stepSeconds;
+      }
 
       var saccadeDone = updateSaccade(now);
       var settled =
         Math.abs(targetX - currentX) < SETTLE_THRESHOLD &&
         Math.abs(targetY - currentY) < SETTLE_THRESHOLD &&
+        Math.abs(velocityX) < SETTLE_VELOCITY &&
+        Math.abs(velocityY) < SETTLE_VELOCITY &&
         saccadeDone;
 
       if (settled) {
         currentX = targetX;
         currentY = targetY;
+        velocityX = 0;
+        velocityY = 0;
       }
 
       render();
@@ -262,6 +279,8 @@
         saccadeX = 0;
         saccadeY = 0;
         saccadeActive = false;
+        velocityX = 0;
+        velocityY = 0;
         render();
       } else {
         scheduleShift(idleDelayMs);

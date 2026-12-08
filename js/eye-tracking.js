@@ -24,8 +24,15 @@
   // glance can reach ~82% of both axis extremes at once instead of being
   // scaled down to ~71% by a plain ellipse.
   var BOUNDARY_POWER = 3.5;
-  var EASING_PER_SECOND = 9;
+  // Critically damped spring (ratio just above 1): fast initial chase,
+  // gentle deceleration into the target, no overshoot or oscillation.
+  // Integrated with the real frame dt in <=1/120s substeps, so the
+  // motion is frame-rate independent and stable at any refresh rate.
+  var SPRING_STIFFNESS = 120;
+  var SPRING_DAMPING_RATIO = 1.02;
+  var SPRING_DAMPING = 2 * SPRING_DAMPING_RATIO * Math.sqrt(SPRING_STIFFNESS);
   var SETTLE_THRESHOLD = 0.015;
+  var SETTLE_VELOCITY = 0.05;
 
   function createEyeTracker(options) {
     var eye = options.eye;
@@ -38,6 +45,8 @@
     var targetY = 0;
     var currentX = 0;
     var currentY = 0;
+    var velocityX = 0;
+    var velocityY = 0;
     var frameId = 0;
     var lastFrameTime = 0;
 
@@ -55,18 +64,28 @@
       var elapsedSeconds = Math.min(Math.max((now - lastFrameTime) / 1000, 0), 0.05);
       lastFrameTime = now;
 
-      // Frame-rate independent exponential easing.
-      var blend = 1 - Math.exp(-EASING_PER_SECOND * elapsedSeconds);
-      currentX += (targetX - currentX) * blend;
-      currentY += (targetY - currentY) * blend;
+      // Critically damped spring integration (semi-implicit Euler in
+      // substeps of at most 1/120s): natural acceleration/deceleration.
+      var steps = Math.max(1, Math.ceil(elapsedSeconds / (1 / 120)));
+      var stepSeconds = elapsedSeconds / steps;
+      for (var step = 0; step < steps; step++) {
+        velocityX += (SPRING_STIFFNESS * (targetX - currentX) - SPRING_DAMPING * velocityX) * stepSeconds;
+        currentX += velocityX * stepSeconds;
+        velocityY += (SPRING_STIFFNESS * (targetY - currentY) - SPRING_DAMPING * velocityY) * stepSeconds;
+        currentY += velocityY * stepSeconds;
+      }
 
       var settled =
         Math.abs(targetX - currentX) < SETTLE_THRESHOLD &&
-        Math.abs(targetY - currentY) < SETTLE_THRESHOLD;
+        Math.abs(targetY - currentY) < SETTLE_THRESHOLD &&
+        Math.abs(velocityX) < SETTLE_VELOCITY &&
+        Math.abs(velocityY) < SETTLE_VELOCITY;
 
       if (settled) {
         currentX = targetX;
         currentY = targetY;
+        velocityX = 0;
+        velocityY = 0;
       }
 
       render();
@@ -135,6 +154,8 @@
         targetY = 0;
         currentX = 0;
         currentY = 0;
+        velocityX = 0;
+        velocityY = 0;
         render();
       }
     }
