@@ -17,4 +17,8 @@
   if (window.EyeIdle) {
     window.idleGaze = window.EyeIdle.createIdleGazer({ eye: eye });
   }
+
+  if (window.EyePupil) {
+    window.pupilController = window.EyePupil.createPupilController({ eye: eye });
+  }
 })();
