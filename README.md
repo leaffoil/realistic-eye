@@ -22,6 +22,7 @@ python3 -m http.server 4173
 | `js/eye-tracking.js` | Pointer steering, gaze boundary, easing |
 | `js/blink.js` | Automatic blinking (lid travel, timing, visibility/reduced-motion handling) |
 | `js/idle-gaze.js` | Idle drift and micro-saccades layered over cursor gaze |
+| `js/pupil.js` | Pupil size controller, light response and subtle fluctuation |
 | `js/main.js` | Wires the tracker to the eye |
 
 ## How the look is built
@@ -39,6 +40,10 @@ Travel limits in `js/eye-tracking.js` (`MAX_X_LEFT`/`MAX_X_RIGHT`/`MAX_Y_UP`/`MA
 When the cursor is still for ~4s, `js/idle-gaze.js` occasionally drifts the gaze by a few percent of the iris diameter (and sometimes back to centre), and adds tiny rapid micro-saccades every ~1–3s. Both layers are clamped so the total gaze never leaves the tracking boundary, they yield instantly to cursor movement, and they pause when the page is hidden.
 
 `prefers-reduced-motion: reduce` keeps the eye centred (both CSS and JS honour it).
+
+## Pupil dynamics
+
+`js/pupil.js` owns the pupil diameter as a percentage of the iris (`--pupil-size`), bounded to 20–50% with a stable default of 33% (the original artwork size). `setTargetSize(percent)` animates toward a target with frame-rate independent exponential rates — constriction (8/s) is faster than dilation (2.5/s) — and never overshoots the limits. `setLightLevel(level)` maps a simulated stimulus (0 = dark → dilated, 1 = bright → constricted) onto the same range; it is a configuration input only, no ambient-light sensor is read. Once settled, a barely noticeable two-sine fluctuation (≤0.5% of the iris diameter) keeps the pupil alive; it fades in after transitions and switches off instantly on any deliberate change. Under `prefers-reduced-motion`, size changes apply immediately and the fluctuation is off. The controller is exposed as `window.pupilController`.
 
 ## Tweaking
 
