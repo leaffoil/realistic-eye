@@ -21,6 +21,7 @@ python3 -m http.server 4173
 | `css/eye.css` | Every surface: skin, sclera, iris, cornea, lids, lashes, grain |
 | `js/eye-tracking.js` | Pointer steering, gaze boundary, easing |
 | `js/blink.js` | Automatic blinking (lid travel, timing, visibility/reduced-motion handling) |
+| `js/idle-gaze.js` | Idle drift and micro-saccades layered over cursor gaze |
 | `js/main.js` | Wires the tracker to the eye |
 
 ## How the look is built
@@ -33,7 +34,9 @@ python3 -m http.server 4173
 
 ## Tracking
 
-`MAX_X` / `MAX_Y` in `js/eye-tracking.js` cap the travel to a percentage of the iris size. The pointer vector is clamped to an ellipse, so diagonal glances cannot overshoot. Motion uses `requestAnimationFrame` with frame-rate independent exponential easing, then settles exactly on target. The eye returns to centre on pointer leave, window blur and touch release.
+Travel limits in `js/eye-tracking.js` (`MAX_X_LEFT`/`MAX_X_RIGHT`/`MAX_Y_UP`/`MAX_Y_DOWN`, percentages of the iris diameter) cap the range; the pointer vector is clamped to a superellipse boundary, so diagonal glances can approach the combined extremes without overshooting. Motion uses `requestAnimationFrame` with a critically damped spring (real frame dt, sub-stepped), so acceleration and deceleration feel natural at any refresh rate. The eye returns to centre on pointer leave, window blur and touch release.
+
+When the cursor is still for ~4s, `js/idle-gaze.js` occasionally drifts the gaze by a few percent of the iris diameter (and sometimes back to centre), and adds tiny rapid micro-saccades every ~1–3s. Both layers are clamped so the total gaze never leaves the tracking boundary, they yield instantly to cursor movement, and they pause when the page is hidden.
 
 `prefers-reduced-motion: reduce` keeps the eye centred (both CSS and JS honour it).
 

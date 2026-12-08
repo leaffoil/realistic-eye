@@ -97,15 +97,20 @@
     }
 
     function render() {
-      eye.style.setProperty("--idle-x", currentX.toFixed(3));
-      eye.style.setProperty("--idle-y", currentY.toFixed(3));
-
-      // Clamp the rendered saccade so cursor + idle + saccade never
-      // leaves the gaze boundary, wherever the cursor currently is.
+      // Clamp the rendered offsets (idle first, then saccade within
+      // the remaining room) so cursor + idle + saccade never leaves
+      // the gaze boundary, wherever the cursor currently is. At an
+      // extreme gaze this simply leaves no drift room in the outward
+      // direction; inward drift still works.
       var lookX = parseFloat(eye.style.getPropertyValue("--look-x")) || 0;
       var lookY = parseFloat(eye.style.getPropertyValue("--look-y")) || 0;
-      var effectiveX = clamp(saccadeX, BOUND_X_LEFT - lookX - currentX, BOUND_X_RIGHT - lookX - currentX);
-      var effectiveY = clamp(saccadeY, BOUND_Y_UP - lookY - currentY, BOUND_Y_DOWN - lookY - currentY);
+      var effectiveIdleX = clamp(currentX, BOUND_X_LEFT - lookX - saccadeX, BOUND_X_RIGHT - lookX - saccadeX);
+      var effectiveIdleY = clamp(currentY, BOUND_Y_UP - lookY - saccadeY, BOUND_Y_DOWN - lookY - saccadeY);
+      var effectiveX = clamp(saccadeX, BOUND_X_LEFT - lookX - effectiveIdleX, BOUND_X_RIGHT - lookX - effectiveIdleX);
+      var effectiveY = clamp(saccadeY, BOUND_Y_UP - lookY - effectiveIdleY, BOUND_Y_DOWN - lookY - effectiveIdleY);
+
+      eye.style.setProperty("--idle-x", effectiveIdleX.toFixed(3));
+      eye.style.setProperty("--idle-y", effectiveIdleY.toFixed(3));
       eye.style.setProperty("--saccade-x", effectiveX.toFixed(3));
       eye.style.setProperty("--saccade-y", effectiveY.toFixed(3));
     }
