@@ -7,6 +7,13 @@
  * gaze (--look-x/--look-y) in CSS, so the corneal reflection follows
  * the total gaze. Any pointer movement immediately cancels the idle
  * target back to zero; cursor tracking always wins.
+ *
+ * A second, faster layer adds micro-saccades: tiny (~1-2% of the iris
+ * diameter) rapid adjustments every ~1-3 seconds, written to
+ * --saccade-x/--saccade-y and clamped at render time so the total
+ * gaze never leaves the tracking boundary. They share no state with
+ * the blink module (pure gaze offsets), so they cannot conflict with
+ * blinking.
  */
 (function () {
   "use strict";
@@ -18,6 +25,16 @@
   var MAX_IDLE_Y = 2.5;
   var EASING_PER_SECOND = 4.5; // gentle drift, frame-rate independent
   var SETTLE_THRESHOLD = 0.02;
+  var SACCADE_DELAY_MS = [900, 2600]; // randomised pause between saccades
+  var MAX_SACCADE_X = 2; // percent of iris diameter
+  var MAX_SACCADE_Y = 1.2;
+  var SACCADE_DURATION_MS = [80, 140]; // rapid smoothstep jump
+  // Gaze boundary mirrored from eye-tracking.js travel limits, used to
+  // clamp the total (cursor + idle + saccade) position at render time.
+  var BOUND_X_LEFT = -62;
+  var BOUND_X_RIGHT = 68;
+  var BOUND_Y_UP = -16;
+  var BOUND_Y_DOWN = 26;
 
   function randomBetween(min, max) {
     return min + Math.random() * (max - min);
@@ -35,6 +52,14 @@
     var maxIdleY = typeof options.maxIdleY === "number" ? options.maxIdleY : MAX_IDLE_Y;
     var returnChance =
       typeof options.returnChance === "number" ? options.returnChance : RETURN_CHANCE;
+    var saccadeMinMs =
+      typeof options.minSaccadeMs === "number" ? options.minSaccadeMs : SACCADE_DELAY_MS[0];
+    var saccadeMaxMs =
+      typeof options.maxSaccadeMs === "number" ? options.maxSaccadeMs : SACCADE_DELAY_MS[1];
+    var maxSaccadeX =
+      typeof options.maxSaccadeX === "number" ? options.maxSaccadeX : MAX_SACCADE_X;
+    var maxSaccadeY =
+      typeof options.maxSaccadeY === "number" ? options.maxSaccadeY : MAX_SACCADE_Y;
 
     var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     var enabled = !reducedMotion.matches;
@@ -43,15 +68,54 @@
     var targetY = 0;
     var currentX = 0;
     var currentY = 0;
+    var saccadeTargetX = 0;
+    var saccadeTargetY = 0;
+    var saccadeX = 0;
+    var saccadeY = 0;
+    var saccadeFromX = 0;
+    var saccadeFromY = 0;
+    var saccadeStart = 0;
+    var saccadeDuration = 0;
+    var saccadeActive = false;
     var frameId = 0;
     var timerId = 0;
+    var saccadeTimerId = 0;
     var lastFrameTime = 0;
     var lastPointerAt = performance.now();
     var destroyed = false;
 
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
     function render() {
       eye.style.setProperty("--idle-x", currentX.toFixed(3));
       eye.style.setProperty("--idle-y", currentY.toFixed(3));
+
+      // Clamp the rendered saccade so cursor + idle + saccade never
+      // leaves the gaze boundary, wherever the cursor currently is.
+      var lookX = parseFloat(eye.style.getPropertyValue("--look-x")) || 0;
+      var lookY = parseFloat(eye.style.getPropertyValue("--look-y")) || 0;
+      var effectiveX = clamp(saccadeX, BOUND_X_LEFT - lookX - currentX, BOUND_X_RIGHT - lookX - currentX);
+      var effectiveY = clamp(saccadeY, BOUND_Y_UP - lookY - currentY, BOUND_Y_DOWN - lookY - currentY);
+      eye.style.setProperty("--saccade-x", effectiveX.toFixed(3));
+      eye.style.setProperty("--saccade-y", effectiveY.toFixed(3));
+    }
+
+    // Advance the running saccade (if any). Returns true when done.
+    function updateSaccade(now) {
+      if (!saccadeActive) return true;
+      var u = (now - saccadeStart) / saccadeDuration;
+      if (u >= 1) {
+        saccadeX = saccadeTargetX;
+        saccadeY = saccadeTargetY;
+        saccadeActive = false;
+        return true;
+      }
+      var eased = u * u * (3 - 2 * u);
+      saccadeX = saccadeFromX + (saccadeTargetX - saccadeFromX) * eased;
+      saccadeY = saccadeFromY + (saccadeTargetY - saccadeFromY) * eased;
+      return false;
     }
 
     function tick(now) {
@@ -63,9 +127,11 @@
       currentX += (targetX - currentX) * blend;
       currentY += (targetY - currentY) * blend;
 
+      var saccadeDone = updateSaccade(now);
       var settled =
         Math.abs(targetX - currentX) < SETTLE_THRESHOLD &&
-        Math.abs(targetY - currentY) < SETTLE_THRESHOLD;
+        Math.abs(targetY - currentY) < SETTLE_THRESHOLD &&
+        saccadeDone;
 
       if (settled) {
         currentX = targetX;
@@ -97,6 +163,37 @@
         window.clearTimeout(timerId);
         timerId = 0;
       }
+    }
+
+    function clearSaccadeTimer() {
+      if (saccadeTimerId) {
+        window.clearTimeout(saccadeTimerId);
+        saccadeTimerId = 0;
+      }
+    }
+
+    function pickSaccadeTarget() {
+      var radius = Math.sqrt(Math.random());
+      var angle = Math.random() * Math.PI * 2;
+      saccadeTargetX = Math.cos(angle) * radius * maxSaccadeX;
+      saccadeTargetY = Math.sin(angle) * radius * maxSaccadeY;
+    }
+
+    function scheduleSaccade(delay) {
+      clearSaccadeTimer();
+      if (destroyed || !enabled || document.hidden) return;
+      saccadeTimerId = window.setTimeout(function () {
+        saccadeTimerId = 0;
+        if (destroyed || !enabled || document.hidden) return;
+        saccadeFromX = saccadeX;
+        saccadeFromY = saccadeY;
+        pickSaccadeTarget();
+        saccadeStart = performance.now();
+        saccadeDuration = randomBetween(SACCADE_DURATION_MS[0], SACCADE_DURATION_MS[1]);
+        saccadeActive = true;
+        animate();
+        scheduleSaccade(randomBetween(saccadeMinMs, saccadeMaxMs));
+      }, delay);
     }
 
     function pickIdleTarget() {
@@ -142,9 +239,11 @@
     function onVisibilityChange() {
       if (document.hidden) {
         clearTimer();
+        clearSaccadeTimer();
         stopAnimation();
       } else {
         scheduleShift(randomBetween(shiftMin, shiftMax));
+        scheduleSaccade(randomBetween(saccadeMinMs, saccadeMaxMs));
       }
     }
 
@@ -152,14 +251,21 @@
       enabled = !reducedMotion.matches;
       if (!enabled) {
         clearTimer();
+        clearSaccadeTimer();
         stopAnimation();
         targetX = 0;
         targetY = 0;
         currentX = 0;
         currentY = 0;
+        saccadeTargetX = 0;
+        saccadeTargetY = 0;
+        saccadeX = 0;
+        saccadeY = 0;
+        saccadeActive = false;
         render();
       } else {
         scheduleShift(idleDelayMs);
+        scheduleSaccade(randomBetween(saccadeMinMs, saccadeMaxMs));
       }
     }
 
@@ -171,14 +277,25 @@
 
     render();
     scheduleShift(idleDelayMs);
+    scheduleSaccade(randomBetween(saccadeMinMs, saccadeMaxMs));
 
     return {
       getIdle: function () {
-        return { x: currentX, y: currentY, targetX: targetX, targetY: targetY };
+        return {
+          x: currentX,
+          y: currentY,
+          targetX: targetX,
+          targetY: targetY,
+          saccadeX: saccadeX,
+          saccadeY: saccadeY,
+          saccadeTargetX: saccadeTargetX,
+          saccadeTargetY: saccadeTargetY,
+        };
       },
       destroy: function () {
         destroyed = true;
         clearTimer();
+        clearSaccadeTimer();
         stopAnimation();
         window.removeEventListener("pointermove", onPointerMove);
         document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -187,6 +304,8 @@
         }
         eye.style.removeProperty("--idle-x");
         eye.style.removeProperty("--idle-y");
+        eye.style.removeProperty("--saccade-x");
+        eye.style.removeProperty("--saccade-y");
       },
     };
   }

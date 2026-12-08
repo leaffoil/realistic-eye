@@ -75,6 +75,8 @@ body {
   --look-y: 0;
   --idle-x: 0;
   --idle-y: 0;
+  --saccade-x: 0;
+  --saccade-y: 0;
 
   position: relative;
   width: min(118vmin, 96vw, 1500px);
@@ -241,7 +243,7 @@ body {
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 50%;
-  transform: translate(-50%, -50%) translate(calc((var(--look-x) + var(--idle-x)) * 1%), calc((var(--look-y) + var(--idle-y)) * 1%));
+  transform: translate(-50%, -50%) translate(calc((var(--look-x) + var(--idle-x) + var(--saccade-x)) * 1%), calc((var(--look-y) + var(--idle-y) + var(--saccade-y)) * 1%));
   will-change: transform;
   box-shadow: 0 0 1.6% 0.5% rgba(41, 26, 16, 0.34);
 }
@@ -492,7 +494,7 @@ body {
   pointer-events: none;
   /* Iris is 35% of the globe, so scale its travel into globe units. The
      corneal reflex belongs to the globe and rotates with the iris. */
-  transform: translate(calc((var(--look-x) + var(--idle-x)) * 0.35%), calc((var(--look-y) + var(--idle-y)) * 0.35%));
+  transform: translate(calc((var(--look-x) + var(--idle-x) + var(--saccade-x)) * 0.35%), calc((var(--look-y) + var(--idle-y) + var(--saccade-y)) * 0.35%));
 }
 
 .cornea-glow {
