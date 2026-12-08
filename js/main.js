@@ -13,4 +13,8 @@
   if (window.EyeBlink) {
     window.eyeBlink = window.EyeBlink.createBlinker({ eye: eye });
   }
+
+  if (window.EyeIdle) {
+    window.idleGaze = window.EyeIdle.createIdleGazer({ eye: eye });
+  }
 })();
