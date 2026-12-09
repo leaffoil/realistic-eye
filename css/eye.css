@@ -577,6 +577,9 @@ body {
   /* Iris is 35% of the globe, so scale its travel into globe units. The
      corneal reflex belongs to the globe and rotates with the iris. */
   transform: translate(calc((var(--look-x) + var(--idle-x) + var(--saccade-x)) * 0.35%), calc((var(--look-y) + var(--idle-y) + var(--saccade-y)) * 0.35%));
+  /* Only ever translated, and its blurred reflections are static: keeping
+     it on its own layer avoids re-rasterising them on every gaze frame. */
+  will-change: transform;
 }
 
 .cornea-glow {
@@ -879,6 +882,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .iris {
     transform: translate(-50%, -50%);
+    will-change: auto;
+  }
+
+  .cornea {
     will-change: auto;
   }
 }
