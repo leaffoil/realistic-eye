@@ -84,6 +84,12 @@ body {
   --ambient: 0.55;
   --ambient-lift: clamp(0, calc((var(--ambient) - 0.55) * 1.1), 0.3);
   --ambient-fall: clamp(0, calc((0.55 - var(--ambient)) * 0.95), 0.38);
+  /* Reflections dim in the dark and strengthen in bright light. All four
+     are exactly at their approved values when --ambient is 0.55. */
+  --reflection-main: clamp(0.28, calc(0.82 + (var(--ambient) - 0.55)), 1);
+  --reflection-small: clamp(0.18, calc(0.6 + (var(--ambient) - 0.55) * 0.9), 1);
+  --reflection-glow: clamp(0.4, calc(1 + (var(--ambient) - 0.55) * 1.2), 1);
+  --reflection-cloud: clamp(0.4, calc(1 + (var(--ambient) - 0.55)), 1);
 
   position: relative;
   width: min(118vmin, 96vw, 1500px);
@@ -544,6 +550,7 @@ body {
     radial-gradient(ellipse 30% 28% at 34% 31%, rgba(255, 255, 255, 0.18), transparent 100%),
     radial-gradient(ellipse 40% 36% at 84% 78%, rgba(255, 246, 229, 0.06), transparent 100%);
   mix-blend-mode: screen;
+  opacity: var(--reflection-glow);
 }
 
 .catchlight {
@@ -561,7 +568,7 @@ body {
   height: 5.7%;
   transform: rotate(-6deg);
   filter: blur(0.7px);
-  opacity: 0.82;
+  opacity: var(--reflection-main);
 }
 
 .catchlight--small {
@@ -573,7 +580,7 @@ body {
   background:
     radial-gradient(ellipse at 42% 38%, rgba(255, 254, 248, 0.62) 0 34%, rgba(255, 251, 240, 0.38) 64%, rgba(255, 248, 232, 0.08) 86%, transparent 100%);
   filter: blur(0.9px);
-  opacity: 0.6;
+  opacity: var(--reflection-small);
 }
 
 .cornea-cloud {
@@ -583,6 +590,7 @@ body {
     radial-gradient(ellipse 42% 20% at 51% 75%, rgba(213, 227, 227, 0.055), transparent 100%),
     radial-gradient(ellipse 20% 36% at 28% 52%, rgba(255, 248, 237, 0.05), transparent 100%);
   filter: blur(3px);
+  opacity: var(--reflection-cloud);
 }
 
 /* --------------------------------------------------------------------------
