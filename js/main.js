@@ -7,7 +7,7 @@
   if (!eye) return;
 
   if (iris && window.EyeTracking) {
-    window.EyeTracking.createEyeTracker({ eye: eye, iris: iris });
+    window.eyeTracker = window.EyeTracking.createEyeTracker({ eye: eye, iris: iris });
   }
 
   if (window.EyeBlink) {
@@ -30,6 +30,8 @@
     window.expressionController = window.EyeExpression.createExpressionController({
       eye: eye,
       blinker: window.eyeBlink,
+      idleGazer: window.idleGaze,
+      tracker: window.eyeTracker,
     });
   }
 })();

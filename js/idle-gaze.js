@@ -42,6 +42,53 @@
   var BOUND_Y_UP = -16;
   var BOUND_Y_DOWN = 26;
 
+  // Expression profiles scale the established idle behaviour. Neutral is
+  // exactly 1 everywhere, so the approved behaviour is untouched. Amplitudes
+  // never exceed the base limits; the render clamp still enforces the gaze
+  // boundary for every profile.
+  var PROFILES = {
+    neutral: {
+      idleDelay: 1,
+      shift: 1,
+      stiffness: 1,
+      damping: 1,
+      saccadeDelay: 1,
+      saccadeDuration: 1,
+      idleAmplitude: 1,
+      saccadeAmplitude: 1,
+    },
+    focused: {
+      idleDelay: 1.8,
+      shift: 1.7,
+      stiffness: 0.85,
+      damping: 1,
+      saccadeDelay: 1.6,
+      saccadeDuration: 1,
+      idleAmplitude: 0.8,
+      saccadeAmplitude: 0.75,
+    },
+    relaxed: {
+      idleDelay: 1.1,
+      shift: 1.3,
+      stiffness: 0.5,
+      damping: 1.15,
+      saccadeDelay: 1.1,
+      saccadeDuration: 1.45,
+      idleAmplitude: 1,
+      saccadeAmplitude: 1,
+    },
+    alert: {
+      idleDelay: 0.75,
+      shift: 0.7,
+      stiffness: 1.3,
+      damping: 1,
+      saccadeDelay: 0.6,
+      saccadeDuration: 0.8,
+      idleAmplitude: 1,
+      saccadeAmplitude: 1,
+    },
+  };
+
   function randomBetween(min, max) {
     return min + Math.random() * (max - min);
   }
@@ -69,6 +116,8 @@
 
     var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     var enabled = !reducedMotion.matches;
+    var profileName = "neutral";
+    var profile = PROFILES.neutral;
 
     var targetX = 0;
     var targetY = 0;
@@ -94,6 +143,22 @@
 
     function clamp(value, min, max) {
       return Math.min(max, Math.max(min, value));
+    }
+
+    function scaledRandom(min, max, scale) {
+      return randomBetween(min * scale, max * scale);
+    }
+
+    function currentIdleDelay() {
+      return idleDelayMs * profile.idleDelay;
+    }
+
+    function currentStiffness() {
+      return DRIFT_STIFFNESS * profile.stiffness;
+    }
+
+    function currentDamping() {
+      return 2 * DRIFT_DAMPING_RATIO * profile.damping * Math.sqrt(currentStiffness());
     }
 
     function render() {
@@ -138,10 +203,12 @@
 
       var steps = Math.max(1, Math.ceil(elapsedSeconds / (1 / 120)));
       var stepSeconds = elapsedSeconds / steps;
+      var stiffness = currentStiffness();
+      var damping = currentDamping();
       for (var step = 0; step < steps; step++) {
-        velocityX += (DRIFT_STIFFNESS * (targetX - currentX) - DRIFT_DAMPING * velocityX) * stepSeconds;
+        velocityX += (stiffness * (targetX - currentX) - damping * velocityX) * stepSeconds;
         currentX += velocityX * stepSeconds;
-        velocityY += (DRIFT_STIFFNESS * (targetY - currentY) - DRIFT_DAMPING * velocityY) * stepSeconds;
+        velocityY += (stiffness * (targetY - currentY) - damping * velocityY) * stepSeconds;
         currentY += velocityY * stepSeconds;
       }
 
@@ -197,8 +264,8 @@
     function pickSaccadeTarget() {
       var radius = Math.sqrt(Math.random());
       var angle = Math.random() * Math.PI * 2;
-      saccadeTargetX = Math.cos(angle) * radius * maxSaccadeX;
-      saccadeTargetY = Math.sin(angle) * radius * maxSaccadeY;
+      saccadeTargetX = Math.cos(angle) * radius * maxSaccadeX * profile.saccadeAmplitude;
+      saccadeTargetY = Math.sin(angle) * radius * maxSaccadeY * profile.saccadeAmplitude;
     }
 
     function scheduleSaccade(delay) {
@@ -211,10 +278,12 @@
         saccadeFromY = saccadeY;
         pickSaccadeTarget();
         saccadeStart = performance.now();
-        saccadeDuration = randomBetween(SACCADE_DURATION_MS[0], SACCADE_DURATION_MS[1]);
+        saccadeDuration =
+          randomBetween(SACCADE_DURATION_MS[0], SACCADE_DURATION_MS[1]) *
+          profile.saccadeDuration;
         saccadeActive = true;
         animate();
-        scheduleSaccade(randomBetween(saccadeMinMs, saccadeMaxMs));
+        scheduleSaccade(scaledRandom(saccadeMinMs, saccadeMaxMs, profile.saccadeDelay));
       }, delay);
     }
 
@@ -227,8 +296,8 @@
       // Uniform point in an ellipse around the current gaze.
       var radius = Math.sqrt(Math.random());
       var angle = Math.random() * Math.PI * 2;
-      targetX = Math.cos(angle) * radius * maxIdleX;
-      targetY = Math.sin(angle) * radius * maxIdleY;
+      targetX = Math.cos(angle) * radius * maxIdleX * profile.idleAmplitude;
+      targetY = Math.sin(angle) * radius * maxIdleY * profile.idleAmplitude;
     }
 
     function scheduleShift(delay) {
@@ -238,13 +307,13 @@
         timerId = 0;
         if (destroyed || !enabled || document.hidden) return;
         var idleFor = performance.now() - lastPointerAt;
-        if (idleFor < idleDelayMs) {
-          scheduleShift(idleDelayMs - idleFor);
+        if (idleFor < currentIdleDelay()) {
+          scheduleShift(currentIdleDelay() - idleFor);
           return;
         }
         pickIdleTarget();
         animate();
-        scheduleShift(randomBetween(shiftMin, shiftMax));
+        scheduleShift(scaledRandom(shiftMin, shiftMax, profile.shift));
       }, delay);
     }
 
@@ -255,7 +324,7 @@
       targetX = 0;
       targetY = 0;
       animate();
-      scheduleShift(idleDelayMs);
+      scheduleShift(currentIdleDelay());
     }
 
     function onVisibilityChange() {
@@ -264,8 +333,8 @@
         clearSaccadeTimer();
         stopAnimation();
       } else {
-        scheduleShift(randomBetween(shiftMin, shiftMax));
-        scheduleSaccade(randomBetween(saccadeMinMs, saccadeMaxMs));
+        scheduleShift(scaledRandom(shiftMin, shiftMax, profile.shift));
+        scheduleSaccade(scaledRandom(saccadeMinMs, saccadeMaxMs, profile.saccadeDelay));
       }
     }
 
@@ -288,8 +357,8 @@
         velocityY = 0;
         render();
       } else {
-        scheduleShift(idleDelayMs);
-        scheduleSaccade(randomBetween(saccadeMinMs, saccadeMaxMs));
+        scheduleShift(currentIdleDelay());
+        scheduleSaccade(scaledRandom(saccadeMinMs, saccadeMaxMs, profile.saccadeDelay));
       }
     }
 
@@ -300,10 +369,40 @@
     }
 
     render();
-    scheduleShift(idleDelayMs);
-    scheduleSaccade(randomBetween(saccadeMinMs, saccadeMaxMs));
+    scheduleShift(currentIdleDelay());
+    scheduleSaccade(scaledRandom(saccadeMinMs, saccadeMaxMs, profile.saccadeDelay));
 
     return {
+      // Switch the expression profile. Neutral restores the approved
+      // timings exactly; amplitudes are rescaled in place without ever
+      // exceeding the base limits.
+      setProfile: function (name) {
+        if (destroyed || !PROFILES[name] || name === profileName) return profileName;
+        profileName = name;
+        profile = PROFILES[name];
+        if (!enabled || document.hidden) return profileName;
+        clearTimer();
+        clearSaccadeTimer();
+        var idleFor = performance.now() - lastPointerAt;
+        scheduleShift(Math.max(0, currentIdleDelay() - idleFor));
+        scheduleSaccade(scaledRandom(saccadeMinMs, saccadeMaxMs, profile.saccadeDelay));
+        return profileName;
+      },
+      getProfile: function () {
+        return {
+          name: profileName,
+          idleDelay: currentIdleDelay(),
+          shift: [shiftMin * profile.shift, shiftMax * profile.shift],
+          stiffness: currentStiffness(),
+          saccadeDelay: [saccadeMinMs * profile.saccadeDelay, saccadeMaxMs * profile.saccadeDelay],
+          saccadeDuration: [
+            SACCADE_DURATION_MS[0] * profile.saccadeDuration,
+            SACCADE_DURATION_MS[1] * profile.saccadeDuration,
+          ],
+          idleAmplitude: [maxIdleX * profile.idleAmplitude, maxIdleY * profile.idleAmplitude],
+          saccadeAmplitude: [maxSaccadeX * profile.saccadeAmplitude, maxSaccadeY * profile.saccadeAmplitude],
+        };
+      },
       getIdle: function () {
         return {
           x: currentX,

@@ -49,6 +49,9 @@
     var velocityY = 0;
     var frameId = 0;
     var lastFrameTime = 0;
+    // Expression-driven responsiveness. 1 keeps the approved spring;
+    // the travel limits below are never scaled.
+    var responsiveness = 1;
 
     function measure() {
       bounds = eye.getBoundingClientRect();
@@ -68,10 +71,12 @@
       // substeps of at most 1/120s): natural acceleration/deceleration.
       var steps = Math.max(1, Math.ceil(elapsedSeconds / (1 / 120)));
       var stepSeconds = elapsedSeconds / steps;
+      var stiffness = SPRING_STIFFNESS * responsiveness;
+      var damping = 2 * SPRING_DAMPING_RATIO * Math.sqrt(stiffness);
       for (var step = 0; step < steps; step++) {
-        velocityX += (SPRING_STIFFNESS * (targetX - currentX) - SPRING_DAMPING * velocityX) * stepSeconds;
+        velocityX += (stiffness * (targetX - currentX) - damping * velocityX) * stepSeconds;
         currentX += velocityX * stepSeconds;
-        velocityY += (SPRING_STIFFNESS * (targetY - currentY) - SPRING_DAMPING * velocityY) * stepSeconds;
+        velocityY += (stiffness * (targetY - currentY) - damping * velocityY) * stepSeconds;
         currentY += velocityY * stepSeconds;
       }
 
@@ -175,6 +180,19 @@
     }
 
     render();
+
+    return {
+      // Scale spring responsiveness only; boundaries and targeting are
+      // unchanged. Used by the expression controller (alert is slightly
+      // quicker, neutral is exactly 1).
+      setResponsiveness: function (scale) {
+        responsiveness = Math.min(1.5, Math.max(0.5, scale));
+        return responsiveness;
+      },
+      getResponsiveness: function () {
+        return responsiveness;
+      },
+    };
   }
 
   window.EyeTracking = { createEyeTracker: createEyeTracker };

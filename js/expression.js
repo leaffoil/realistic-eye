@@ -22,16 +22,34 @@
     alert: { upper: -13, lower: 4, crease: -7 },
   };
   var DEFAULT_EXPRESSION = "neutral";
+  // Cursor spring multiplier per expression. Boundaries are untouched;
+  // only alert is a little quicker, everything else keeps the approved
+  // tracking feel. Idle/micro-saccade timing lives in idle-gaze.js.
+  var RESPONSIVENESS = {
+    neutral: 1,
+    focused: 1,
+    relaxed: 1,
+    alert: 1.12,
+  };
 
   function createExpressionController(options) {
     var eye = options.eye;
     var blinker = options.blinker || null;
+    var idleGazer = options.idleGazer || null;
+    var tracker = options.tracker || null;
 
     var expression = DEFAULT_EXPRESSION;
     var destroyed = false;
 
     function isExpression(name) {
       return Object.prototype.hasOwnProperty.call(EXPRESSIONS, name);
+    }
+
+    function applyGaze(name) {
+      if (idleGazer && idleGazer.setProfile) idleGazer.setProfile(name);
+      if (tracker && tracker.setResponsiveness) {
+        tracker.setResponsiveness(RESPONSIVENESS[name]);
+      }
     }
 
     function apply(offsets) {
@@ -46,6 +64,7 @@
       if (destroyed || !isExpression(name)) return expression;
       expression = name;
       apply(EXPRESSIONS[name]);
+      applyGaze(name);
       return expression;
     }
 
@@ -65,6 +84,7 @@
         eye.style.removeProperty("--expression-lower");
         eye.style.removeProperty("--expression-crease");
         if (blinker && blinker.refresh) blinker.refresh();
+        applyGaze(DEFAULT_EXPRESSION);
       },
     };
   }
