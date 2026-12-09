@@ -52,14 +52,24 @@
     // Expression-driven responsiveness. 1 keeps the approved spring;
     // the travel limits below are never scaled.
     var responsiveness = 1;
+    var lastWrittenX = null;
+    var lastWrittenY = null;
 
     function measure() {
       bounds = eye.getBoundingClientRect();
     }
 
     function render() {
-      eye.style.setProperty("--look-x", currentX.toFixed(3));
-      eye.style.setProperty("--look-y", currentY.toFixed(3));
+      var x = currentX.toFixed(3);
+      var y = currentY.toFixed(3);
+      if (x !== lastWrittenX) {
+        lastWrittenX = x;
+        eye.style.setProperty("--look-x", x);
+      }
+      if (y !== lastWrittenY) {
+        lastWrittenY = y;
+        eye.style.setProperty("--look-y", y);
+      }
     }
 
     function tick(now) {

@@ -76,6 +76,11 @@
     var frameId = 0;
     var timerId = 0;
     var currentProgress = 0;
+    // Last values actually written, so repeated frames (the closed hold,
+    // or an expression refresh that only moves the lids) skip redundant
+    // style/attribute writes.
+    var travelP = null;
+    var closureP = null;
 
     function setTravel(element, units) {
       if (!element) return;
@@ -93,9 +98,12 @@
       return isNaN(value) ? 0 : value;
     }
 
-    // p: 0 = fully open, 1 = fully closed.
-    function applyProgress(p) {
-      currentProgress = p;
+    // p: 0 = fully open, 1 = fully closed. Travel depends on the resting
+    // expression offsets, so it can be refreshed independently of the
+    // closure styling below.
+    function applyTravel(p, force) {
+      if (!force && p === travelP) return;
+      travelP = p;
       var upperOffset = expressionOffset("--expression-upper");
       var lowerOffset = expressionOffset("--expression-lower");
       var creaseOffset = expressionOffset("--expression-crease");
@@ -108,6 +116,11 @@
       for (var i = 0; i < lowerDetails.length; i++) {
         setTravel(lowerDetails[i], LOWER_DETAIL_TRAVEL * p + lowerOffset);
       }
+    }
+
+    function applyClosure(p) {
+      if (p === closureP) return;
+      closureP = p;
 
       // The moving lash line hands over to the drawn seam near full
       // closure, and the panels darken slightly like skin in shadow.
@@ -138,6 +151,12 @@
       if (caruncle) {
         caruncle.style.opacity = p === 0 ? "" : String(0.62 * (1 - p));
       }
+    }
+
+    function applyProgress(p) {
+      currentProgress = p;
+      applyTravel(p);
+      applyClosure(p);
     }
 
     function stopAnimation() {
@@ -258,7 +277,7 @@
       // Re-apply the current closure after the resting expression offsets
       // changed. Used by the expression controller while it animates.
       refresh: function () {
-        applyProgress(currentProgress);
+        applyTravel(currentProgress, true);
       },
       // Blink on demand (also used by the test harness). No-op while a
       // blink is already running, so animations never overlap.
@@ -273,7 +292,9 @@
       setClosedAmount: function (amount) {
         clearTimer();
         stopAnimation();
-        applyProgress(clamp01(amount));
+        currentProgress = clamp01(amount);
+        applyTravel(currentProgress, true);
+        applyClosure(currentProgress);
       },
       isBlinking: function () {
         return animating;
@@ -282,7 +303,9 @@
         destroyed = true;
         clearTimer();
         stopAnimation();
-        applyProgress(0);
+        currentProgress = 0;
+        applyTravel(0, true);
+        applyClosure(0);
         document.removeEventListener("visibilitychange", onVisibilityChange);
         if (typeof reducedMotion.removeEventListener === "function") {
           reducedMotion.removeEventListener("change", onMotionPreferenceChange);

@@ -37,6 +37,11 @@
   var OSCILLATION_PERIOD_A_MS = 3100;
   var OSCILLATION_PERIOD_B_MS = 1700;
   var OSCILLATION_FADE_IN_RATE = 1.2; // per second
+  // Once a transition has settled, the fluctuation is far too subtle to
+  // need 60 updates per second. Rendering it at ~30 Hz halves the style
+  // recalculations while staying visually smooth (time-based, not
+  // frame-count based).
+  var OSCILLATION_FRAME_MS = 33;
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
@@ -67,6 +72,8 @@
     var oscillationTimeMs = 0;
     var oscillationScale = 0;
     var renderedSize = size;
+    var lastRenderAt = 0;
+    var lastWritten = "";
 
     function oscillationOffset() {
       var t = oscillationTimeMs;
@@ -83,7 +90,10 @@
         minSize,
         maxSize
       );
-      eye.style.setProperty("--pupil-size", renderedSize.toFixed(3));
+      var value = renderedSize.toFixed(3);
+      if (value === lastWritten) return;
+      lastWritten = value;
+      eye.style.setProperty("--pupil-size", value);
     }
 
     function stopAnimation() {
@@ -102,14 +112,14 @@
       var rate = targetSize < size ? CONSTRICT_RATE : DILATE_RATE;
       size += (targetSize - size) * (1 - Math.exp(-rate * elapsedSeconds));
 
-      var settled = Math.abs(targetSize - size) < SETTLE_THRESHOLD;
-      if (settled) {
+      var transitioning = Math.abs(targetSize - size) >= SETTLE_THRESHOLD;
+      if (!transitioning) {
         size = targetSize;
       }
 
       // Fluctuation fades in only once settled (and only when enabled
       // and motion is allowed); any deliberate change zeroes it first.
-      var oscillationDesired = oscillationEnabled && motionEnabled && settled ? 1 : 0;
+      var oscillationDesired = oscillationEnabled && motionEnabled && !transitioning ? 1 : 0;
       oscillationScale +=
         (oscillationDesired - oscillationScale) *
         (1 - Math.exp(-OSCILLATION_FADE_IN_RATE * elapsedSeconds));
@@ -117,10 +127,15 @@
         oscillationScale = oscillationDesired;
       }
 
-      render();
+      // Full frame rate while easing to a new size; throttle the subtle
+      // fluctuation-only updates below.
+      if (transitioning || now - lastRenderAt >= OSCILLATION_FRAME_MS) {
+        lastRenderAt = now;
+        render();
+      }
 
       var keepRunning =
-        !settled ||
+        transitioning ||
         oscillationScale < 0.999 ||
         (oscillationEnabled && motionEnabled);
       if (keepRunning) {
@@ -171,6 +186,7 @@
         if (destroyed) return size;
         stopAnimation();
         oscillationScale = 0;
+        lastRenderAt = 0;
         size = clamp(percent, minSize, maxSize);
         targetSize = size;
         render();
@@ -185,6 +201,7 @@
         // Deliberate change: fluctuation switches off immediately so
         // it cannot interfere with the transition.
         oscillationScale = 0;
+        lastRenderAt = 0;
         targetSize = clamp(percent, minSize, maxSize);
         render();
         if (!motionEnabled) {

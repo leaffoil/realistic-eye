@@ -55,6 +55,7 @@
     var target = EXPRESSIONS[DEFAULT_EXPRESSION];
     var frameId = 0;
     var lastFrameTime = 0;
+    var lastWritten = { upper: null, lower: null, crease: null };
     var destroyed = false;
 
     function isExpression(name) {
@@ -62,10 +63,29 @@
     }
 
     function writeOffsets() {
-      eye.style.setProperty("--expression-upper", current.upper.toFixed(2));
-      eye.style.setProperty("--expression-lower", current.lower.toFixed(2));
-      eye.style.setProperty("--expression-crease", current.crease.toFixed(2));
-      if (blinker && blinker.refresh) blinker.refresh();
+      var upper = current.upper.toFixed(2);
+      var lower = current.lower.toFixed(2);
+      var crease = current.crease.toFixed(2);
+      var changed = false;
+
+      if (upper !== lastWritten.upper) {
+        lastWritten.upper = upper;
+        eye.style.setProperty("--expression-upper", upper);
+        changed = true;
+      }
+      if (lower !== lastWritten.lower) {
+        lastWritten.lower = lower;
+        eye.style.setProperty("--expression-lower", lower);
+        changed = true;
+      }
+      if (crease !== lastWritten.crease) {
+        lastWritten.crease = crease;
+        eye.style.setProperty("--expression-crease", crease);
+        changed = true;
+      }
+
+      // The lids only need recomposing when a resting offset changed.
+      if (changed && blinker && blinker.refresh) blinker.refresh();
     }
 
     function settled() {
@@ -192,6 +212,7 @@
         eye.style.removeProperty("--expression-upper");
         eye.style.removeProperty("--expression-lower");
         eye.style.removeProperty("--expression-crease");
+        lastWritten.upper = lastWritten.lower = lastWritten.crease = null;
         if (blinker && blinker.refresh) blinker.refresh();
         applyGaze(DEFAULT_EXPRESSION);
       },

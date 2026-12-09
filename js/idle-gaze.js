@@ -139,6 +139,7 @@
     var saccadeTimerId = 0;
     var lastFrameTime = 0;
     var lastPointerAt = performance.now();
+    var lastWritten = { idleX: null, idleY: null, saccadeX: null, saccadeY: null };
     var destroyed = false;
 
     function clamp(value, min, max) {
@@ -174,10 +175,29 @@
       var effectiveX = clamp(saccadeX, BOUND_X_LEFT - lookX - effectiveIdleX, BOUND_X_RIGHT - lookX - effectiveIdleX);
       var effectiveY = clamp(saccadeY, BOUND_Y_UP - lookY - effectiveIdleY, BOUND_Y_DOWN - lookY - effectiveIdleY);
 
-      eye.style.setProperty("--idle-x", effectiveIdleX.toFixed(3));
-      eye.style.setProperty("--idle-y", effectiveIdleY.toFixed(3));
-      eye.style.setProperty("--saccade-x", effectiveX.toFixed(3));
-      eye.style.setProperty("--saccade-y", effectiveY.toFixed(3));
+      // Only write variables that actually changed. While a saccade runs
+      // the drift layer is usually still, so this removes two redundant
+      // style invalidations per frame.
+      var idleXText = effectiveIdleX.toFixed(3);
+      var idleYText = effectiveIdleY.toFixed(3);
+      var saccadeXText = effectiveX.toFixed(3);
+      var saccadeYText = effectiveY.toFixed(3);
+      if (idleXText !== lastWritten.idleX) {
+        lastWritten.idleX = idleXText;
+        eye.style.setProperty("--idle-x", idleXText);
+      }
+      if (idleYText !== lastWritten.idleY) {
+        lastWritten.idleY = idleYText;
+        eye.style.setProperty("--idle-y", idleYText);
+      }
+      if (saccadeXText !== lastWritten.saccadeX) {
+        lastWritten.saccadeX = saccadeXText;
+        eye.style.setProperty("--saccade-x", saccadeXText);
+      }
+      if (saccadeYText !== lastWritten.saccadeY) {
+        lastWritten.saccadeY = saccadeYText;
+        eye.style.setProperty("--saccade-y", saccadeYText);
+      }
     }
 
     // Advance the running saccade (if any). Returns true when done.
@@ -429,6 +449,8 @@
         eye.style.removeProperty("--idle-y");
         eye.style.removeProperty("--saccade-x");
         eye.style.removeProperty("--saccade-y");
+        lastWritten.idleX = lastWritten.idleY = null;
+        lastWritten.saccadeX = lastWritten.saccadeY = null;
       },
     };
   }
