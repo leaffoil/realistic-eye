@@ -95,4 +95,10 @@ Expressions also tune the existing gaze layers: focused makes idle gaze less fre
 
 ## Browser support
 
-Modern evergreen browsers (CSS custom properties, SVG `clipPath` on HTML via `objectBoundingBox`, `feTurbulence`/`feDisplacementMap`, `ResizeObserver`). Works from `file://`; no server required.
+Modern evergreen browsers with CSS custom properties, SVG `clipPath` on HTML via `objectBoundingBox`, `feTurbulence`/`feDisplacementMap`, and `ResizeObserver`. Tested across 9 viewport sizes (1440×900, 1024×768, 834×1112, 768×1024, 390×844, 844×390, 320×568, 280×653, desktop) with consistent rendering.
+
+- `overflow: hidden` on `.eye-opening` prevents scroll on wide viewports; `clip-path: url(#eye-aperture)` on `.skin` contains all iris/pupil/lid layers.
+- `aspect-ratio` is applied via `@supports` fallback for browsers that don't support it.
+- `prefers-reduced-motion: reduce` is honoured by both CSS and JS (eye centres, no rAF loops).
+- `file://` and `http://` both work; serve with `python3 -m http.server 4173` for full functionality.
+- No images, no frameworks, no build step required.

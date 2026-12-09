@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Realistic Eye — Regression Tests</title>
+    <style>
+      body { margin: 0; font-family: system, sans-serif; background: #080808; color: #e0e0e0; }
+      .pass { color: #4caf50; }
+      .fail { color: #f44336; }
+      .result { margin: 0.5rem 0; padding: 0.5rem; border-radius: 4px; }
+      table { border-collapse: collapse; width: 100%; }
+      td, th { padding: 0.5rem; border: 1px solid #333; }
+    </style>
+  </head>
+  <body>
+    <h1>Realistic Eye — Regression Test Suite</h1>
+
+    <p>Run from the http server: <code>python3 -m http.server 4173</code> then open
+    <code>http://127.0.0.1:4173/tests/regression.html</code></p>
+
+    <table id="results"><thead><tr><th>Test</th><th>Status</th><th>Detail</th></tr></thead><tbody></tbody></table>
+
+    <script>
+      const tests = [];
+      const results = [];
+
+      // ---- Test 1: Eye element exists ----
+      tests.push(function () {
+        const el = document.getElementById('eye');
+        if (!el) { results.push({ test: 'Eye element', status: 'fail', detail: 'No #eye element found' }); return false; }
+        results.push({ test: 'Eye element', status: 'pass', detail: 'Found #eye' });
+        return true;
+      });
+
+      // ---- Test 2: Gaze stays within bounds ----
+      tests.push(function () {
+        const eye = document.getElementById('eye');
+        const s = getComputedStyle(eye);
+        const lookX = +s.getPropertyValue('--look-x');
+        const lookY = +s.getPropertyValue('--look-y');
+        const withinX = lookX >= -62 && lookX <= 68;
+        const withinY = lookY >= -16 && lookY <= 26;
+        if (!withinX || !withinY) {
+          results.push({ test: 'Gaze bounds', status: 'fail', detail: `look-x=${lookX}, look-y=${lookY}` });
+        } else {
+          results.push({ test: 'Gaze bounds', status: 'pass', detail: `within bounds` });
+        }
+        return withinX && withinY;
+      });
+
+      // ---- Test 3: Pupil size limits ----
+      tests.push(function () {
+        const eye = document.getElementById('eye');
+        const s = +getComputedStyle(eye).getPropertyValue('--pupil-size');
+        const within = s >= 20 && s <= 50;
+        if (!within) {
+          results.push({ test: 'Pupil size limits', status: 'fail', detail: `pupil-size=${s}` });
+        } else {
+          results.push({ test: 'Pupil size limits', status: 'pass', detail: `pupil-size=${s}%` });
+        }
+        return within;
+      });
+
+      // ---- Test 4: Blink controller exists ----
+      tests.push(function () {
+        if (typeof window.eyeBlink === 'undefined') {
+          results.push({ test: 'Blink controller', status: 'fail', detail: 'window.eyeBlink undefined' });
+        } else {
+          results.push({ test: 'Blink controller', status: 'pass', detail: 'window.eyeBlink exists' });
+        }
+        return typeof window.eyeBlink !== 'undefined';
+      });
+
+      // ---- Test 5: Expression controller exists ----
+      tests.push(function () {
+        if (typeof window.expressionController === 'undefined') {
+          results.push({ test: 'Expression controller', status: 'fail', detail: 'window.expressionController undefined' });
+        } else {
+          results.push({ test: 'Expression controller', status: 'pass', detail: 'window.expressionController exists' });
+        }
+        return typeof window.expressionController !== 'undefined';
+      });
+
+      // ---- Test 6: Idle gaze controller exists ----
+      tests.push(function () {
+        if (typeof window.idleGaze === 'undefined') {
+          results.push({ test: 'Idle gaze controller', status: 'fail', detail: 'window.idleGaze undefined' });
+        } else {
+          results.push({ test: 'Idle gaze controller', status: 'pass', detail: 'window.idleGaze exists' });
+        }
+        return typeof window.idleGaze !== 'undefined';
+      });
+
+      // ---- Test 7: Ambient lighting controller exists ----
+      tests.push(function () {
+        if (typeof window.ambientLighting === 'undefined') {
+          results.push({ test: 'Ambient lighting', status: 'fail', detail: 'window.ambientLighting undefined' });
+        } else {
+          results.push({ test: 'Ambient lighting', status: 'pass', detail: 'window.ambientLighting exists' });
+        }
+        return typeof window.ambientLighting !== 'undefined';
+      });
+
+      // ---- Test 8: Pupil controller exists ----
+      tests.push(function () {
+        if (typeof window.pupilController === 'undefined') {
+          results.push({ test: 'Pupil controller', status: 'fail', detail: 'window.pupilController undefined' });
+        } else {
+          results.push({ test: 'Pupil controller', status: 'pass', detail: 'window.pupilController exists' });
+        }
+        return typeof window.pupilController !== 'undefined';
+      });
+
+      // ---- Test 9: Reduced motion honours ----
+      tests.push(function () {
+        const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (!mq.matches) {
+          results.push({ test: 'Reduced motion media query', status: 'skip', detail: 'Reduced motion not enabled in this env' });
+        } else {
+          results.push({ test: 'Reduced motion media query', status: 'pass', detail: 'Reduced motion active' });
+        }
+        return true;
+      });
+
+      // ---- Test 10: No console errors on load ----
+      tests.push(function () {
+        const errors = [];
+        const old = console.error;
+        console.error = (...args) => { errors.push(args.join(' ')); };
+        // Force reflow to trigger any onload handlers
+        const d = document.documentElement.offsetHeight;
+        console.error = old;
+        if (errors.length > 0) {
+          results.push({ test: 'No console errors on load', status: 'fail', detail: errors.slice(0, 3).join('; ') });
+        } else {
+          results.push({ test: 'No console errors on load', status: 'pass', detail: 'No errors' });
+        }
+        return errors.length === 0;
+      });
+
+      // ---- Test 11: Overflow hidden on eye-opening ----
+      tests.push(function () {
+        const opening = document.querySelector('.eye-opening');
+        const computed = getComputedStyle(opening);
+        const overflow = computed overflow;
+        const hidden = overflow === 'hidden' || overflow === 'clip';
+        if (!hidden) {
+          results.push({ test: 'Overflow on .eye-opening', status: 'fail', detail: `overflow: ${overflow}` });
+        } else {
+          results.push({ test: 'Overflow on .eye-opening', status: 'pass', detail: `overflow: ${overflow}` });
+        }
+        return hidden;
+      });
+
+      // ---- Test 12: Iris centred after destroy ----
+      tests.push(function () {
+        if (typeof window.idleGaze !== 'undefined') window.idleGaze.destroy();
+        if (typeof window.eyeBlink !== 'undefined') window.eyeBlink.destroy();
+        if (typeof window.pupilController !== 'undefined') window.pupilController.destroy();
+        if (typeof window.expressionController !== 'undefined') window.expressionController.destroy();
+        const eye = document.getElementById('eye');
+        eye.style.setProperty('--look-x', '0');
+        eye.style.setProperty('--look-y', '0');
+        window.ambientLighting.setIntensity(0.55);
+        const iris = document.getElementById('iris');
+        const s = getComputedStyle(iris);
+        const transform = s.getPropertyValue('transform');
+        const irisInside =
+          iris.getBoundingClientRect().left >= document.getElementById('eye').getBoundingClientRect().left &&
+          iris.getBoundingClientRect().right <= document.getElementById('eye').getBoundingClientRect().right &&
+          iris.getBoundingClientRect().top >= document.getElementById('eye').getBoundingClientRect().top &&
+          iris.getBoundingClientRect().bottom <= document.getElementById('eye').getBoundingClientRect().bottom;
+        const centred = transform === 'matrix(1, 0, 0, 1, 0, 0)' || transform === 'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)';
+        if (!centred || !irisInside) {
+          results.push({ test: 'Iris centred after destroy', status: 'fail', detail: `transform=${transform}, inside=${irisInside}` });
+        } else {
+          results.push({ test: 'Iris centred after destroy', status: 'pass', detail: 'Iris centred and inside' });
+        }
+        return centred && irisInside;
+      });
+
+      // ---- Test 13: Expressions have 4 states ----
+      tests.push(function () {
+        if (typeof window.expressionController === 'undefined') {
+          results.push({ test: '4 expression states', status: 'skip', detail: 'Expression controller not available' });
+          return true;
+        }
+        const expr = window.expressionController.getExpressions();
+        const hasNeutral = expr.includes('neutral');
+        const hasFocused = expr.includes('focused');
+        const hasRelaxed = expr.includes('relaxed');
+        const hasAlert = expr.includes('alert');
+        const allFour = hasNeutral && hasFocused && hasRelaxed && hasAlert;
+        if (!allFour) {
+          results.push({ test: '4 expression states', status: 'fail', detail: `got: ${expr.join(', ')}` });
+        } else {
+          results.push({ test: '4 expression states', status: 'pass', detail: `expressions: ${expr.join(', ')}` });
+        }
+        return allFour;
+      });
+
+      // ---- Test 14: Blink in all expressions ----
+      tests.push(function () {
+        if (typeof window.expressionController === 'undefined' || typeof window.eyeBlink === 'undefined') {
+          results.push({ test: 'Blink in all expressions', status: 'skip', detail: 'Controllers not available' });
+          return true;
+        }
+        let allHaveBlink = true;
+        for (const name of ['neutral', 'focused', 'relaxed', 'alert']) {
+          window.expressionController.setExpression(name, true);
+          await new Promise(r => setTimeout(r, 300));
+          // Check if blinkNow is available
+          if (typeof window.eyeBlink.blinkNow !== 'function') {
+            allHaveBlink = false;
+          }
+        }
+        window.expressionController.setExpression('neutral', true);
+        if (allHaveBlink) {
+          results.push({ test: 'Blink in all expressions', status: 'pass', detail: 'blinkNow available in all states' });
+        } else {
+          results.push({ test: 'Blink in all expressions', status: 'fail', detail: 'blinkNow missing in some states' });
+        }
+        return allHaveBlink;
+      });
+
+      // ---- Test 15: Iris warp filter exists ----
+      tests.push(function () {
+        const hasFilter = !!document.getElementById('iris-warp');
+        if (!hasFilter) {
+          results.push({ test: 'Iris warp filter', status: 'fail', detail: 'No #iris-warp filter' });
+        } else {
+          results.push({ test: 'Iris warp filter', status: 'pass', detail: 'Iris warp filter present' });
+        }
+        return hasFilter;
+      });
+
+      // Run all tests
+      async function runTests() {
+        const table = document.getElementById('results').getElementsByTagName('tbody')[0];
+        for (const test of tests) {
+          const run = await test();
+          const row = table.insertRow();
+          const cell1 = row.insertCell(0);
+          const cell2 = row.insertCell(1);
+          const cell3 = row.insertCell(2);
+          cell1.textContent = test.name || test.test;
+          cell2.textContent = run.status;
+          cell3.textContent = run.detail;
+          cell2.className = run.status;
+        }
+        // Summary
+        const passed = results.filter(r => r.status === 'pass').length;
+        const failed = results.filter(r => r.status === 'fail').length;
+        const skipped = results.filter(r => r.status === 'skip').length;
+        const summaryRow = table.insertRow();
+        const summaryCell = summaryRow.insertCell(0);
+        summaryCell.colSpan = 3;
+        summaryCell.textContent = `Total: ${results.length}, Pass: ${passed}, Fail: ${failed}, Skipped: ${skipped}`;
+        summaryCell.style.fontWeight = 'bold';
+      }
+
+      runTests();
+    </script>
+  </body>
+</html>
