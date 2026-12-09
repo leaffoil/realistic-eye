@@ -27,6 +27,8 @@ html {
 
 body {
   display: grid;
+  /* vh first: browsers without svh (older iOS) still fill the viewport. */
+  min-height: 100vh;
   min-height: 100svh;
   overflow: hidden;
   background:
@@ -40,6 +42,7 @@ body {
   display: grid;
   place-items: center;
   width: 100%;
+  min-height: 100vh;
   min-height: 100svh;
   padding: 2vmin;
 }
@@ -207,6 +210,10 @@ body {
   position: absolute;
   inset: 0;
   z-index: 2;
+  /* The globe is wider than the stage so its edges never show; the clip
+     hides it visually. Overflow also has to be clipped so that overhang
+     cannot add page scroll bars at wide, short viewports. */
+  overflow: hidden;
   clip-path: url(#eye-aperture);
 }
 
@@ -873,6 +880,35 @@ body {
   stroke-linecap: round;
 }
 
+
+/* --------------------------------------------------------------------------
+   aspect-ratio fallback
+   The stage and its circles rely on aspect-ratio. Where it is unsupported
+   (e.g. Safari 14.1) these heights restore the same 10:7 geometry.
+   -------------------------------------------------------------------------- */
+
+@supports not (aspect-ratio: 1 / 1) {
+  .eye {
+    height: min(82.6vmin, 67.2vw, 1050px);
+  }
+
+  .globe {
+    /* 86% of the stage width, expressed against the 70%-tall stage. */
+    height: 122.857%;
+  }
+
+  .iris {
+    height: 35%;
+  }
+
+  .pupil {
+    height: calc(var(--pupil-size, 33) * 1%);
+  }
+
+  .pupil-ruff {
+    height: calc(var(--pupil-size, 33) * 1.15 * 1%);
+  }
+}
 
 /* --------------------------------------------------------------------------
    Reduced motion
