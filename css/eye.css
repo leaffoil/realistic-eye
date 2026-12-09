@@ -310,7 +310,7 @@ body {
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 50%;
-  transform: translate(-50%, -50%) translate(calc((var(--look-x) + var(--idle-x) + var(--saccade-x)) * 1%), calc((var(--look-y) + var(--idle-y) + var(--saccade-y)) * 1%));
+  transform: translate(-50%, -50%) translate(clamp(-62%, calc((var(--look-x) + var(--idle-x) + var(--saccade-x)) * 1%), 68%), clamp(-16%, calc((var(--look-y) + var(--idle-y) + var(--saccade-y)) * 1%), 26%));
   will-change: transform;
   box-shadow: 0 0 1.6% 0.5% rgba(41, 26, 16, 0.34);
 }

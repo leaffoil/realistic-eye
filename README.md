@@ -24,6 +24,7 @@ python3 -m http.server 4173
 | `js/idle-gaze.js` | Idle drift and micro-saccades layered over cursor gaze |
 | `js/pupil.js` | Pupil size controller, light response and subtle fluctuation |
 | `js/lighting.js` | Simulated ambient lighting controller (`--ambient`) |
+| `js/expression.js` | Eyelid expression states, transitions and gaze profile |
 | `js/main.js` | Wires the tracker to the eye |
 
 ## How the look is built
@@ -67,6 +68,22 @@ window.ambientLighting = window.EyeLighting.createLightingController({
   defaultIntensity: 0.7,
 });
 ```
+
+## Eye expressions
+
+`js/expression.js` moves the existing lid layers between four resting states — `neutral`, `focused`, `relaxed` and `alert` — by publishing small offsets in stage units (`--expression-upper/lower/crease`). `neutral` publishes zeros and is pixel-identical to the original artwork. Focused lowers the upper lid slightly and raises the lower lid; relaxed softens both margins; alert raises the upper lid and lowers the lower margin slightly. The eyeball, iris, pupil and lid anatomy are not transformed.
+
+```js
+window.expressionController.setExpression("focused"); // neutral | focused | relaxed | alert
+window.expressionController.getExpression();          // "focused"
+window.expressionController.getExpressions();         // ["neutral", "focused", "relaxed", "alert"]
+window.expressionController.isAnimating();            // true while transitioning
+window.expressionController.destroy();                // back to neutral
+```
+
+Changes ease with a frame-rate independent exponential approach on one `requestAnimationFrame` loop. Calling `setExpression` again mid-transition only redirects the target, so interruptions stay smooth. The loop pauses while the page is hidden and is bypassed under `prefers-reduced-motion` (states apply instantly). The blinker composes these offsets with its own closure travel, so blinking keeps working in every state; pupil dynamics and ambient lighting are independent.
+
+Expressions also tune the existing gaze layers: focused makes idle gaze less frequent and slightly smaller with longer pauses, relaxed uses a softer/slower drift, and alert shortens idle/saccade delays and slightly quickens cursor tracking. Neutral keeps the approved behaviour exactly, amplitudes never exceed the base limits, and the cursor's travel boundaries are unchanged. `destroy()` restores neutral lids and gaze.
 
 ## Tweaking
 
