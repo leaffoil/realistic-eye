@@ -21,4 +21,8 @@
   if (window.EyePupil) {
     window.pupilController = window.EyePupil.createPupilController({ eye: eye });
   }
+
+  if (window.EyeLighting) {
+    window.ambientLighting = window.EyeLighting.createLightingController({ eye: eye });
+  }
 })();
