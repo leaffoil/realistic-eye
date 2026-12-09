@@ -23,6 +23,7 @@ python3 -m http.server 4173
 | `js/blink.js` | Automatic blinking (lid travel, timing, visibility/reduced-motion handling) |
 | `js/idle-gaze.js` | Idle drift and micro-saccades layered over cursor gaze |
 | `js/pupil.js` | Pupil size controller, light response and subtle fluctuation |
+| `js/lighting.js` | Simulated ambient lighting controller (`--ambient`) |
 | `js/main.js` | Wires the tracker to the eye |
 
 ## How the look is built
@@ -44,6 +45,28 @@ When the cursor is still for ~4s, `js/idle-gaze.js` occasionally drifts the gaze
 ## Pupil dynamics
 
 `js/pupil.js` owns the pupil diameter as a percentage of the iris (`--pupil-size`), bounded to 20–50% with a stable default of 33% (the original artwork size). `setTargetSize(percent)` animates toward a target with frame-rate independent exponential rates — constriction (8/s) is faster than dilation (2.5/s) — and never overshoots the limits. `setLightLevel(level)` maps a simulated stimulus (0 = dark → dilated, 1 = bright → constricted) onto the same range; it is a configuration input only, no ambient-light sensor is read. Once settled, a barely noticeable two-sine fluctuation (≤0.5% of the iris diameter) keeps the pupil alive; it fades in after transitions and switches off instantly on any deliberate change. Under `prefers-reduced-motion`, size changes apply immediately and the fluctuation is off. The controller is exposed as `window.pupilController`.
+
+## Ambient lighting
+
+`js/lighting.js` owns a single `--ambient` custom property on the eye: `0` is dark, `1` is bright, and the default `0.55` is the approved artwork's lighting. Every lighting value in `eye.css` derives from it — a soft-light whole-eye illumination overlay, corneal reflection strength and glow, sclera volume and vein visibility, and an iris highlight/depth layer. All of those are neutral at the default, so the eye is unchanged until the level moves. The system is static: no animation loop, no timers, no event listeners.
+
+```js
+window.ambientLighting.setIntensity(0.15); // dark room
+window.ambientLighting.setIntensity(0.55); // default artwork lighting
+window.ambientLighting.setIntensity(1);    // bright
+window.ambientLighting.getIntensity();     // 1
+window.ambientLighting.getLimits();        // { min: 0, max: 1, defaultIntensity: 0.55 }
+window.ambientLighting.destroy();          // back to the stylesheet default
+```
+
+The value is clamped to 0–1. It is a simulated configuration input only — no ambient-light sensor is read — and it is independent of both cursor tracking and the pupil's own light stimulus (`pupilController.setLightLevel`), so changing the room light never moves the pupil and vice versa. To start at a different condition, create the controller yourself:
+
+```js
+window.ambientLighting = window.EyeLighting.createLightingController({
+  eye: document.getElementById("eye"),
+  defaultIntensity: 0.7,
+});
+```
 
 ## Tweaking
 
