@@ -75,6 +75,7 @@
     var animating = false;
     var frameId = 0;
     var timerId = 0;
+    var currentProgress = 0;
 
     function setTravel(element, units) {
       if (!element) return;
@@ -85,15 +86,27 @@
       }
     }
 
+    // Resting lid offsets set by the expression controller (stage units).
+    // Absent means neutral (0), so the approved appearance is untouched.
+    function expressionOffset(property) {
+      var value = parseFloat(eye.style.getPropertyValue(property));
+      return isNaN(value) ? 0 : value;
+    }
+
     // p: 0 = fully open, 1 = fully closed.
     function applyProgress(p) {
-      setTravel(upperOccluder, UPPER_TRAVEL * p);
-      setTravel(upperDetail, UPPER_TRAVEL * p);
-      setTravel(lashDetail, UPPER_TRAVEL * p);
-      setTravel(creaseDetail, CREASE_TRAVEL * p);
-      setTravel(lowerOccluder, LOWER_TRAVEL * p);
+      currentProgress = p;
+      var upperOffset = expressionOffset("--expression-upper");
+      var lowerOffset = expressionOffset("--expression-lower");
+      var creaseOffset = expressionOffset("--expression-crease");
+
+      setTravel(upperOccluder, UPPER_TRAVEL * p + upperOffset);
+      setTravel(upperDetail, UPPER_TRAVEL * p + upperOffset);
+      setTravel(lashDetail, UPPER_TRAVEL * p + upperOffset);
+      setTravel(creaseDetail, CREASE_TRAVEL * p + creaseOffset);
+      setTravel(lowerOccluder, LOWER_TRAVEL * p + lowerOffset);
       for (var i = 0; i < lowerDetails.length; i++) {
-        setTravel(lowerDetails[i], LOWER_DETAIL_TRAVEL * p);
+        setTravel(lowerDetails[i], LOWER_DETAIL_TRAVEL * p + lowerOffset);
       }
 
       // The moving lash line hands over to the drawn seam near full
@@ -242,6 +255,11 @@
     scheduleNext();
 
     return {
+      // Re-apply the current closure after the resting expression offsets
+      // changed. Used by the expression controller while it animates.
+      refresh: function () {
+        applyProgress(currentProgress);
+      },
       // Blink on demand (also used by the test harness). No-op while a
       // blink is already running, so animations never overlap.
       blinkNow: function () {

@@ -25,4 +25,11 @@
   if (window.EyeLighting) {
     window.ambientLighting = window.EyeLighting.createLightingController({ eye: eye });
   }
+
+  if (window.EyeExpression) {
+    window.expressionController = window.EyeExpression.createExpressionController({
+      eye: eye,
+      blinker: window.eyeBlink,
+    });
+  }
 })();
