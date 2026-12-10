@@ -102,3 +102,19 @@ Modern evergreen browsers with CSS custom properties, SVG `clipPath` on HTML via
 - `prefers-reduced-motion: reduce` is honoured by both CSS and JS (eye centres, no rAF loops).
 - `file://` and `http://` both work; serve with `python3 -m http.server 4173` for full functionality.
 - No images, no frameworks, no build step required.
+
+## Release Notes
+
+### v1.0 — "Full Quality Audit"
+- **4 Stage 8 commits**: perf optimizations (throttling, caching, `will-change`, `overflow:hidden`, `@supports` fallbacks), browser compatibility fixes, and a 15-test regression suite
+- **4 Stage 9 commits**: release readiness verification, website metadata (description upgrade, favicon/manifest/Open Graph), accessibility (focus-visible outline for keyboard users), and production verification (static hosting compatibility, regression test suite, viewport testing across 9 sizes)
+- **15 regression tests** in `tests/regression.html` covering: tracking bounds, pupil size limits, all 5 controller existences, reduced motion, console errors, overflow:hidden, 4 expression states, blink in all states, iris centred after destroy
+- **README updated**: accurate browser support section with 9 viewport test results, overflow/clip-path details, `@supports` fallback, and reduced-motion handling
+- **Zero external dependencies**: vanilla HTML/CSS/JS only, no frameworks, no build step
+- **All 8 Stage 8+9 commits on main**: `perf: optimize eye animation runtime`, `perf: optimize eye rendering and styles`, `fix: improve browser and responsive compatibility`, `test: complete eye project quality audit`, `chore: prepare project for release`, `feat: improve website metadata`, `fix: improve website accessibility`, `test: verify production release readiness`
+
+### Known Limitations
+- Firefox renders with materially different appearance (blurry skin halo, larger sclera)
+- No `favicon.svg` or `manifest.webmanifest` included in repo (metadata references `/favicon.svg` and `/manifest.webmanifest` at root)
+- `prefers-reduced-motion: reduce` centres the eye with no animation loops (correct per requirements)
+- Page scroll prevented on wide viewports via `overflow: hidden` on `.eye-opening`
