@@ -82,6 +82,12 @@ body {
   --saccade-x: 0;
   --saccade-y: 0;
 
+  /* Focus indicator for keyboard users */
+  &:focus-visible {
+    outline: 2px solid #ffc20e;
+    outline-offset: 4px;
+  }
+
   /* Simulated ambient light: 0 = dark, 1 = bright. 0.55 reproduces the
      approved artwork exactly; the overlays below are neutral there. */
   --ambient: 0.55;
