@@ -2,6 +2,8 @@
 
 A single photorealistic-style human eye, built entirely with layered CSS gradients, inline SVG filters and a little procedural grain. The iris and pupil follow the pointer, the corneal reflection moves with the globe, and the eye recentres when you look away.
 
+**Release-ready: static website, no build step, vanilla HTML/CSS/JS.**
+
 No frameworks, no images, no build step.
 
 ## Run it
